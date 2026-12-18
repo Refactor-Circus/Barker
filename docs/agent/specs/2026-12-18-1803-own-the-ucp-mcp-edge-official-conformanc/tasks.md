@@ -14,9 +14,9 @@ depends on: 1
 files: src/Mcp/Support/ToolSchemas.php, src/Domains/Identity/Http/Middleware/Throttle.php, src/Domains/Identity/Support/ScopePolicy.php, tests/Feature/Mcp/ToolSchemasTest.php, tests/Feature/Identity/ThrottleTest.php, tests/Feature/Catalog/LinkedBuyerTest.php
 criteria: 14, 15, 16
 
-- [ ] 2.1 Write tests: error envelope validates against outputSchema; MCP throttle bucket by body profile host; BuyerResolver called once per REST request
-- [ ] 2.2 Implement D-E12, D-E13, D-E14
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Write tests: error envelope validates against outputSchema; MCP throttle bucket by body profile host; BuyerResolver called once per REST request
+- [x] 2.2 Implement D-E12, D-E13, D-E14
+- [x] 2.3 Run composer test:unit; all green
 
 ## Group 3: Official conformance suite
 depends on: 1
