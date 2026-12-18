@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Barker\Tests\IntegrationTestCase;
 use RefactorCircus\Barker\Tests\TestCase;
 use RefactorCircus\Standards\Pest\ArchPreset;
 
-// tests/Integrations boots its own TestCase (group 9).
 uses(TestCase::class)->in('Feature', 'Unit', 'Conformance');
+// The integrations boot the sibling packages they adapt, on their migrations.
+uses(IntegrationTestCase::class)->in('Integrations');
 
 ArchPreset::register();
 

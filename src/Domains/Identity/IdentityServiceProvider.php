@@ -21,6 +21,7 @@ use RefactorCircus\Barker\Domains\Identity\Support\NullBuyerResolver;
 use RefactorCircus\Barker\Domains\Identity\Support\ScopePolicy;
 use RefactorCircus\Barker\Integrations\Guardian\GuardianIdentityResolver;
 use RefactorCircus\Barker\Integrations\Guardian\GuardianRegistration;
+use RefactorCircus\Barker\Integrations\Roster\RosterBuyerResolver;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 
 /**
@@ -78,12 +79,16 @@ final class IdentityServiceProvider extends ServiceProvider
     }
 
     /**
-     * The buyer selector: `NullBuyerResolver` until an integration (Roster,
-     * group 9) supplies one.
+     * `RosterBuyerResolver` while `roster.enabled` is on, else
+     * `NullBuyerResolver`.
      */
     private function buyerResolver(Application $app): BuyerResolver
     {
-        return $app->make(NullBuyerResolver::class);
+        $enabled = $app->make(Repository::class)->get('barker.roster.enabled', false);
+
+        return (is_bool($enabled) ? $enabled : is_scalar($enabled) && filter_var($enabled, FILTER_VALIDATE_BOOLEAN))
+            ? $app->make(RosterBuyerResolver::class)
+            : $app->make(NullBuyerResolver::class);
     }
 
     private function guardianEnabled(Application $app): bool

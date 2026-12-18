@@ -7,13 +7,17 @@ namespace RefactorCircus\Barker;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Mcp\Facades\Mcp;
+use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
 use RefactorCircus\Barker\Domains\Agent\AgentServiceProvider;
 use RefactorCircus\Barker\Domains\Catalog\CatalogServiceProvider;
 use RefactorCircus\Barker\Domains\Discovery\DiscoveryServiceProvider;
 use RefactorCircus\Barker\Domains\Identity\IdentityServiceProvider;
 use RefactorCircus\Barker\Domains\Location\LocationServiceProvider;
 use RefactorCircus\Barker\Domains\Signing\SigningServiceProvider;
+use RefactorCircus\Barker\Http\Middleware\McpStatus;
 use RefactorCircus\Barker\Http\Middleware\ProtocolHttp;
+use RefactorCircus\Barker\Mcp\BarkerServer;
 use RefactorCircus\Barker\Support\ConfigValidator;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
@@ -42,7 +46,7 @@ class BarkerServiceProvider extends PackageServiceProvider
     {
         return Package::make('barker', __NAMESPACE__)
             ->label('Barker')
-            // TODO(group 8): ->server(BarkerServer::class) once src/Mcp/BarkerServer.php exists.
+            ->server(BarkerServer::class)
             ->authorization(false);
     }
 
@@ -72,7 +76,11 @@ class BarkerServiceProvider extends PackageServiceProvider
     {
         $this->validateConfig();
 
-        $this->app->make(Router::class)->aliasMiddleware('barker.http', ProtocolHttp::class);
+        $router = $this->app->make(Router::class);
+        $router->aliasMiddleware('barker.http', ProtocolHttp::class);
+        $router->aliasMiddleware('barker.mcp-status', McpStatus::class);
+
+        $this->registerMcp();
 
         if (! $this->app->runningInConsole()) {
             return;
@@ -85,6 +93,23 @@ class BarkerServiceProvider extends PackageServiceProvider
         $this->publishes([
             __DIR__.'/../lang' => $this->app->langPath('vendor/barker'),
         ], ['barker', 'barker-lang']);
+    }
+
+    /**
+     * Serve `BarkerServer` per the `mcp` config key. laravel/mcp's
+     * `AddWwwAuthenticateHeader` is taken off the web route: it would
+     * replace the `WWW-Authenticate` challenge `barker.identity` and the
+     * scope gate answer a 401 with (`realm="{issuer}"`) by its own.
+     */
+    private function registerMcp(): void
+    {
+        $this->registerMcpServer();
+
+        $route = $this->app->make(Repository::class)->get('barker.mcp.web.route', 'ucp/mcp');
+
+        if (is_string($route) && class_exists(Mcp::class)) {
+            Mcp::getWebServer(trim($route, '/'))?->withoutMiddleware(AddWwwAuthenticateHeader::class);
+        }
     }
 
     /**

@@ -26,6 +26,8 @@ use RefactorCircus\Barker\Domains\Catalog\Support\NullCatalogSource;
 use RefactorCircus\Barker\Domains\Catalog\Support\NullOptionSource;
 use RefactorCircus\Barker\Domains\Catalog\Support\NullPriceProvider;
 use RefactorCircus\Barker\Exceptions\InvalidConfigurationException;
+use RefactorCircus\Barker\Integrations\Polycart\PolycartPriceProvider;
+use RefactorCircus\Barker\Integrations\Showroom\ShowroomCatalogSource;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 
 /**
@@ -87,19 +89,21 @@ final class CatalogServiceProvider extends ServiceProvider
     }
 
     /**
-     * The catalog source selector: `NullCatalogSource` until an
-     * integration supplies one.
-     *
-     * TODO(group 9): `ShowroomCatalogSource` while `showroom.enabled` is on.
+     * The catalog source selector: `ShowroomCatalogSource` while
+     * `showroom.enabled` is on, else `NullCatalogSource`.
      */
     private function catalogSource(Application $app): CatalogSource
     {
-        return $app->make(NullCatalogSource::class);
+        return $this->flag($app, 'barker.showroom.enabled')
+            ? $app->make(ShowroomCatalogSource::class)
+            : $app->make(NullCatalogSource::class);
     }
 
     /**
      * The price provider selector, `pricing.provider`: `null` (default)
-     * for `NullPriceProvider`, or a class implementing `PriceProvider`.
+     * for `NullPriceProvider`, `polycart` for `PolycartPriceProvider`
+     * (which needs `polycart.enabled`), or a class implementing
+     * `PriceProvider`.
      *
      * @throws InvalidConfigurationException on any other value
      */
@@ -112,8 +116,11 @@ final class CatalogServiceProvider extends ServiceProvider
         }
 
         if ($provider === 'polycart') {
-            // TODO(group 9): PolycartPriceProvider while polycart.enabled is on.
-            throw InvalidConfigurationException::forKey('barker.pricing.provider', 'the polycart provider is not available yet.');
+            if (! $this->flag($app, 'barker.polycart.enabled')) {
+                throw InvalidConfigurationException::forKey('barker.pricing.provider', 'the polycart provider needs barker.polycart.enabled.');
+            }
+
+            return $app->make(PolycartPriceProvider::class);
         }
 
         if (is_string($provider) && class_exists($provider) && is_subclass_of($provider, PriceProvider::class)) {
@@ -128,6 +135,17 @@ final class CatalogServiceProvider extends ServiceProvider
             'barker.pricing.provider',
             'use null, polycart or the class name of a '.PriceProvider::class.'.',
         );
+    }
+
+    private function flag(Application $app, string $key): bool
+    {
+        $enabled = $app->make(Repository::class)->get($key, false);
+
+        if (is_bool($enabled)) {
+            return $enabled;
+        }
+
+        return is_scalar($enabled) && filter_var($enabled, FILTER_VALIDATE_BOOLEAN);
     }
 
     private function catalogEnabled(): bool
