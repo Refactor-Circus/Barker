@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RefactorCircus\Barker\Domains\Discovery\Support;
 
 use Illuminate\Contracts\Config\Repository;
+use RefactorCircus\Barker\Domains\Location\Contracts\LocationSource;
 
 /**
  * Which of Barker's surfaces are switched on, as the profile advertises
@@ -13,7 +14,10 @@ use Illuminate\Contracts\Config\Repository;
  */
 final readonly class Surfaces
 {
-    public function __construct(private Repository $config) {}
+    public function __construct(
+        private Repository $config,
+        private LocationSource $locations,
+    ) {}
 
     /**
      * The REST binding (`routes.enabled`).
@@ -41,11 +45,13 @@ final readonly class Surfaces
 
     /**
      * Location search and lookup: `locations.enabled`, and at least one
-     * location to serve.
+     * location in the bound `LocationSource`. A source that throws is
+     * reported and counts as empty, so discovery never breaks.
      */
     public function locations(): bool
     {
-        return $this->flag('barker.locations.enabled') && $this->hasLocations();
+        return $this->flag('barker.locations.enabled')
+            && rescue(fn (): bool => $this->locations->all() !== [], false);
     }
 
     /**
@@ -54,30 +60,6 @@ final readonly class Surfaces
     public function identityLinking(): bool
     {
         return $this->flag('barker.identity_linking.enabled');
-    }
-
-    /**
-     * Whether `locations.list` holds an entry with an `id` and a `name`.
-     *
-     * TODO(group 7): ask `LocationSource::all()` instead, so a host's own
-     * source decides.
-     */
-    private function hasLocations(): bool
-    {
-        $locations = $this->config->get('barker.locations.list', []);
-
-        if (! is_array($locations)) {
-            return false;
-        }
-
-        foreach ($locations as $location) {
-            if (is_array($location) && is_scalar($location['id'] ?? null) && (string) $location['id'] !== ''
-                && is_string($location['name'] ?? null) && $location['name'] !== '') {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private function flag(string $key): bool
