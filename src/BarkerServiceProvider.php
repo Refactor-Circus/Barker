@@ -55,6 +55,9 @@ class BarkerServiceProvider extends PackageServiceProvider
 
         $this->registerPackage();
 
+        // Domain providers boot before this one; load translations now so their boot() can translate.
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'barker');
+
         foreach (self::DOMAINS as $domain) {
             $this->app->register($domain);
         }
@@ -68,8 +71,6 @@ class BarkerServiceProvider extends PackageServiceProvider
     public function boot(): void
     {
         $this->validateConfig();
-
-        $this->loadTranslationsFrom(__DIR__.'/../lang', 'barker');
 
         $this->app->make(Router::class)->aliasMiddleware('barker.http', ProtocolHttp::class);
 
