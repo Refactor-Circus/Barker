@@ -23,6 +23,7 @@
     ],
     "require": {
         "php": "^8.5",
+        "ext-curl": "*",
         "ext-openssl": "*",
         "brick/math": "^1.0",
         "laravel/framework": "^13.46",
