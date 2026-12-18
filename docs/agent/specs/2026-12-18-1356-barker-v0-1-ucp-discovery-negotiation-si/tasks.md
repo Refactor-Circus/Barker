@@ -78,18 +78,18 @@ depends on: 6, 7
 files: src/Mcp/**, src/Http/Middleware/McpStatus.php, lang/en/mcp.php, tests/Feature/Mcp/*, tests/Support/Mcp.php
 criteria: 57, 58, 59, 60, 33 (dataset, MCP), 34 (MCP), 47 (MCP)
 
-- [ ] 8.1 Write tests: the tool list and order, input and output schemas against the OpenRPC, results (structuredContent and text), the JSON-RPC errors with codes and HTTP statuses over the real web route, and REST/MCP parity datasets.
-- [ ] 8.2 Implement BarkerServer, CallUcpTool, the tools and McpStatus. Wire `registerMcpServer()` in the main provider (a single line, owned by this group).
-- [ ] 8.3 Run composer test:unit; all green
+- [x] 8.1 Write tests: the tool list and order, input and output schemas against the OpenRPC, results (structuredContent and text), the JSON-RPC errors with codes and HTTP statuses over the real web route, and REST/MCP parity datasets.
+- [x] 8.2 Implement BarkerServer, CallUcpTool, the tools and McpStatus. Wire `registerMcpServer()` in the main provider (a single line, owned by this group).
+- [x] 8.3 Run composer test:unit; all green
 
 ## Group 9: Integrations
 depends on: 6
 files: src/Integrations/{Showroom,Polycart,Roster}/**, tests/Integrations/**, tests/IntegrationTestCase.php
 criteria: 61 (selectors), 62, 63, 64
 
-- [ ] 9.1 Write tests in their own TestCase with Showroom, Impex, Polycart and Roster migrations: Showroom search/resolve/variants/alias, Polycart pricing through an unsaved cart, Roster buyer resolution, the selector bindings and boot failures for missing settings.
-- [ ] 9.2 Implement the adapters and the bindings in the Catalog and Identity providers' `*If` selectors (a single binding block each; coordinate with groups 6 and 3 by editing only the selector methods).
-- [ ] 9.3 Run composer test:unit; all green
+- [x] 9.1 Write tests in their own TestCase with Showroom, Impex, Polycart and Roster migrations: Showroom search/resolve/variants/alias, Polycart pricing through an unsaved cart, Roster buyer resolution, the selector bindings and boot failures for missing settings.
+- [x] 9.2 Implement the adapters and the bindings in the Catalog and Identity providers' `*If` selectors (a single binding block each; coordinate with groups 6 and 3 by editing only the selector methods).
+- [x] 9.3 Run composer test:unit; all green
 
 ## Group 10: Conformance, arch and docs
 depends on: 8, 9

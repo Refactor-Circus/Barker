@@ -62,3 +62,37 @@ Built in parallel by implementer subagents; gate run by the lead after both: 927
 - `CatalogPipeline` and `CatalogRun` are shared orchestration in Support, not Actions; the three Actions stay thin.
 - `PriceSheet` is a mutable final class with `public private(set)` properties, filled step by step during one request.
 - Location value objects: one is final non-readonly for the same reason (see group 7 report).
+
+## Groups 8 (MCP) and 9 (integrations)
+
+Built in parallel; lead gate after both: 1078 tests (1077 passed, 1 skipped), PHPStan 0, Pint pass, type coverage 100%.
+
+### Group 8 decisions (decided during build, pending owner review)
+
+- Runtime schema copy at `resources/ucp/{Protocol::VERSION}/` (68 files incl. LICENSE/NOTICE); a test asserts byte-identity with the fixtures. `ToolSchemas` never reads `tests/Fixtures`.
+- Refs fully inlined; the one recursive target (`constraint_expression`) is published once under root `$defs`. Sibling keywords next to `$ref` kept (annotations override, clashing validation becomes `allOf`). Built once per process in an immutable static cache (Octane-safe).
+- `get_product` outputSchema gets `type: object` at the root because MCP requires an object schema and the OpenRPC result is a root `oneOf`.
+- Keystone `McpHooks` deliberately bypassed on `BarkerServer` (`createContext()` calls laravel/mcp directly): otherwise Keen's history tool appeared on the public endpoint and hook instructions replaced the protocol's.
+- laravel/mcp's `AddWwwAuthenticateHeader` removed from the MCP route; it overwrote Barker's `realm`/`error=` challenge.
+- `barker.mcp-status` also turns `barker.identity`/`barker.throttle` failures into JSON-RPC errors carrying id, status and headers; `CallUcpTool` records failures via `McpStatus::remember()`.
+- Error shape: `error.message` = `data.content`; -32602 adds `data.messages` with the same RFC 9535 paths as REST; a missing `catalog`/`location` argument is -32602 at `$.catalog`/`$.location`.
+- One code path: `UcpTool::call()` for `tools/call`; `UcpTool::handle()` serves in-process callers and returns `isError` results. Actions resolved lazily so a bad `pricing.provider` cannot break `tools/list`.
+- Tool annotations readOnly/idempotent/non-destructive/closed-world; server `#[Name('Barker')]`, `#[Version('0.1.0')]`.
+
+### Group 9 decisions (decided during build, pending owner review)
+
+- Showroom: a simple product is one item with one variant; a variant product is represented by its root product model, variants are every enabled (and published while `published_only`) product beneath it. Options from `familyVariant->axesAt()`.
+- `resolve()` order: product id (exact), product model id (featured), case-insensitive identifier (exact), Impex external id (alias). Disabled/unpublished resolve to null.
+- Values read from Showroom's storage shape directly (all-channels slot, then locale fallbacks); price in `barker.currency` else first entry; malformed amount means no price.
+- Polycart: prices via `$cart->cartType()->price(...)` on an unsaved cart of `polycart.cart_type`, owner = buyer user, `meta.barker_account` = account id. Minor units in `barker.currency`. `quantityPrices` returns the unit price (Polycart resolver has no quantity). Any throwable becomes `PricingUnavailableException`.
+- Roster: `Roster::organization($user)` (what `HasRoster::currentOrganization()` delegates to), so hosts need not use the trait; null without an organization or a non-empty link for `roster.source`.
+- `phpunit.xml.dist` gains an `Integrations` suite.
+
+### Deviations
+
+- MCP: hooks bypassed (new; feed back to standards), `ToolSchemas` throws `LogicException` for a broken release copy (packaging fault), `data.messages` added on -32602 per AC 59.
+
+### Known gaps found
+
+- Strict MCP clients may reject `capabilities_incompatible` or other error-envelope results for search/lookup: the OpenRPC result schema for those methods does not admit `error_response` (only get_product does). Spec-level inconsistency; README Known gaps.
+- `barker.throttle` keys MCP calls by principal then IP, not by the platform profile host (which is in the JSON-RPC body). README Known gaps; candidate for v0.1.x.
