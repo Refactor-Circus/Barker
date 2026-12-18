@@ -5,9 +5,9 @@ depends on: none
 files: src/Mcp/**, src/Http/Middleware/McpStatus.php (deleted), src/Http/Middleware/ProtocolHttp.php, src/BarkerServiceProvider.php, config/barker.php, lang/en/mcp.php, tests/Feature/Mcp/*, tests/Support/Mcp.php, tests/Feature/ConfigTest.php, tests/ArchTest.php
 criteria: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 
-- [ ] 1.1 Write tests: route/405/Origin, transport statuses and headers, response signing, identity/throttle errors, tools/list definitions, McpHooks pin, laravel/mcp canaries, adapter arch rule
-- [ ] 1.2 Implement Adapter (BarkerServer, UcpHttpTransport, McpEndpoint, CallUcpTool, ListUcpTools), McpExchange, UcpTools, RpcError; plain UcpTool; delete McpStatus and mcp.local; ProtocolHttp mcp rendering; provider route registration
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests: route/405/Origin, transport statuses and headers, response signing, identity/throttle errors, tools/list definitions, McpHooks pin, laravel/mcp canaries, adapter arch rule
+- [x] 1.2 Implement Adapter (BarkerServer, UcpHttpTransport, McpEndpoint, CallUcpTool, ListUcpTools), McpExchange, UcpTools, RpcError; plain UcpTool; delete McpStatus and mcp.local; ProtocolHttp mcp rendering; provider route registration
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: Known gaps
 depends on: 1
