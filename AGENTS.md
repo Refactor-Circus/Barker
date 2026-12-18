@@ -1,6 +1,6 @@
 # Barker
 
-This repository is a Laravel package. Keep the package focused, idiomatic, and easy for Laravel developers to install, test, and maintain.
+This repository is a Laravel package, `refactor-circus/barker`: a generic implementation of the business side of the Universal Commerce Protocol (UCP `2026-08-25`, `Protocol::VERSION`) over REST and MCP. It serves discovery, negotiation, HTTP message signatures, identity linking through Guardian, catalog search, lookup and product detail, and locations. Hosts bind their catalog, prices, stock and buyers through the contracts in `src/Domains/*/Contracts`. The wire shapes are the protocol's, validated against the schemas vendored in `tests/Fixtures/ucp/2026-08-25/`. Keep the package focused, idiomatic, and easy for Laravel developers to install, test, and maintain.
 
 ## Package Conventions
 
