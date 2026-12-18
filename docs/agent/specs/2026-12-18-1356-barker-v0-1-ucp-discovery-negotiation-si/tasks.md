@@ -24,18 +24,18 @@ depends on: 1
 files: src/Domains/Signing/**, lang/en/signing.php, tests/Unit/Signing/*, tests/Feature/Signing/*, tests/Support/Signing.php
 criteria: 12, 13, 14, 24 (ContentDigest unit), 27, 28
 
-- [ ] 2.1 Write tests: the RFC 7638 thumbprint, the RFC 9421 B.2.4/B.2.6 bases and verification, DER↔raw ECDSA, ContentDigest, the signer round trip, ConfigKeyStore (skipping bad keys with a warning that names the index, active first, multiple actives throwing), and both commands.
-- [ ] 2.2 Implement the Signing domain and its provider bindings.
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Write tests: the RFC 7638 thumbprint, the RFC 9421 B.2.4/B.2.6 bases and verification, DER↔raw ECDSA, ContentDigest, the signer round trip, ConfigKeyStore (skipping bad keys with a warning that names the index, active first, multiple actives throwing), and both commands.
+- [x] 2.2 Implement the Signing domain and its provider bindings.
+- [x] 2.3 Run composer test:unit; all green
 
 ## Group 3: Identity and throttle
 depends on: 1
 files: src/Domains/Identity/**, src/Integrations/Guardian/**, lang/en/identity.php, tests/Unit/Identity/*, tests/Feature/Identity/*, tests/Support/Identity.php
 criteria: 23 (ConfigAgentBinding), 29, 30, 31, 32, 33 (resolution and policy units), 34
 
-- [ ] 3.1 Write tests: the UcpScope pattern, Guardian registration (scopes in `ScopeCatalog::all()`, both resources in `ProtectedResources::all()`, the PRM document route), ResolveIdentity (public pass-through; an invalid token gets a 401 with realm, error and resource_metadata; a real Guardian JWT signed by a test key, with the JWKS faked, is accepted; audience enforcement; a revoked token is refused), gating (identity_required with no error parameter, insufficient_scope with the full set), ScopePolicy across `any_ucp`/`operation`/`none`, ConfigAgentBinding in each mode, and the throttle's RateLimit fields and envelope 429.
-- [ ] 3.2 Implement them. Tests mount the middleware on a throwaway test route.
-- [ ] 3.3 Run composer test:unit; all green
+- [x] 3.1 Write tests: the UcpScope pattern, Guardian registration (scopes in `ScopeCatalog::all()`, both resources in `ProtectedResources::all()`, the PRM document route), ResolveIdentity (public pass-through; an invalid token gets a 401 with realm, error and resource_metadata; a real Guardian JWT signed by a test key, with the JWKS faked, is accepted; audience enforcement; a revoked token is refused), gating (identity_required with no error parameter, insufficient_scope with the full set), ScopePolicy across `any_ucp`/`operation`/`none`, ConfigAgentBinding in each mode, and the throttle's RateLimit fields and envelope 429.
+- [x] 3.2 Implement them. Tests mount the middleware on a throwaway test route.
+- [x] 3.3 Run composer test:unit; all green
 
 ## Group 4: Agent and negotiation
 depends on: 1, 2, 3
