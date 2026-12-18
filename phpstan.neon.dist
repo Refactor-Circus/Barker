@@ -4,4 +4,8 @@ parameters:
         - src
         - config
         - routes
+        - workbench/app
+    # The package's own config, where env() belongs (BARKER_ROUTES_ENABLED, ...).
+    configDirectories:
+        - %currentWorkingDirectory%/config
     tmpDir: build/phpstan
