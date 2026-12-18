@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+#
+# Run the official UCP conformance suite against Barker's workbench.
+#
+#     bin/conformance            # or: composer conformance
+#
+# The suite (github.com/Universal-Commerce-Protocol/conformance) and the
+# Python SDK it imports are cloned at the pinned commits below into
+# build/conformance/ (gitignored), with their own uv virtualenv and cache
+# there: nothing is installed globally. The workbench is served by
+# `testbench serve` in the `conformance` environment, with the catalog in
+# workbench/conformance/catalog.json; the suite's mock agent profile is
+# read from its local mock server (WorkbenchServiceProvider).
+#
+# Two passes:
+#   1. core, shopping/catalog and common/identity_linking against the
+#      public catalog;
+#   2. common/identity_linking again with catalog lookup gated behind a
+#      buyer's token (the `conformance-gated` environment), so the
+#      gated-operation challenge test runs.
+#
+# Needs: php, git, uv (https://docs.astral.sh/uv/), and network access to
+# clone, to `uv sync`, and for the suite's test_discovery_urls, which
+# fetches every spec/schema URL the profile advertises (ucp.dev).
+#
+# Environment: BARKER_CONFORMANCE_PORT (8765), BARKER_CONFORMANCE_AGENT_PORT
+# (8285; WorkbenchServiceProvider::CONFORMANCE_AGENT_ORIGIN must match).
+#
+# The suite does not exercise the MCP binding: Barker's own wire tests
+# (tests/Feature/Mcp, tests/Conformance) cover it.
+
+set -euo pipefail
+
+CONFORMANCE_REPOSITORY=https://github.com/Universal-Commerce-Protocol/conformance.git
+CONFORMANCE_COMMIT=5d9e2140a199d9cb4b56bb78479ef18bcc5b0394
+SDK_REPOSITORY=https://github.com/Universal-Commerce-Protocol/python-sdk.git
+SDK_COMMIT=b6f9b91 # tag v2026-08-25
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK="$ROOT/build/conformance"
+SUITE="$WORK/conformance"
+SDK="$WORK/python-sdk"
+RESULTS="$WORK/results"
+INPUTS="$ROOT/workbench/conformance"
+PORT="${BARKER_CONFORMANCE_PORT:-8765}"
+AGENT_PORT="${BARKER_CONFORMANCE_AGENT_PORT:-8285}"
+SERVER_URL="http://127.0.0.1:$PORT"
+AGENT_PROFILE_URL="https://conformance-agent.test/profiles/agent.json"
+
+export UV_CACHE_DIR="$WORK/.uv-cache"
+
+for tool in php git uv curl; do
+    command -v "$tool" >/dev/null || { echo "bin/conformance needs $tool on PATH." >&2; exit 2; }
+done
+
+checkout() { # repository commit directory
+    if [ ! -d "$3/.git" ]; then
+        git clone --quiet "$1" "$3"
+    fi
+
+    git -C "$3" fetch --quiet --tags origin
+    git -C "$3" -c advice.detachedHead=false checkout --quiet "$2"
+}
+
+mkdir -p "$WORK" "$RESULTS"
+checkout "$CONFORMANCE_REPOSITORY" "$CONFORMANCE_COMMIT" "$SUITE"
+checkout "$SDK_REPOSITORY" "$SDK_COMMIT" "$SDK"
+(cd "$SUITE" && uv sync --quiet)
+
+SERVER_PID=""
+
+stop_server() {
+    if [ -n "$SERVER_PID" ]; then
+        kill "$SERVER_PID" 2>/dev/null || true
+        pkill -P "$SERVER_PID" 2>/dev/null || true
+        wait "$SERVER_PID" 2>/dev/null || true
+        SERVER_PID=""
+    fi
+}
+
+trap stop_server EXIT
+
+start_server() { # app environment
+    APP_ENV="$1" \
+    APP_URL="$SERVER_URL" \
+    APP_DEBUG=false \
+    CACHE_STORE=file \
+    LOG_LEVEL=warning \
+    GUARDIAN_OAUTH_ENABLED=true \
+    BARKER_EXTENSIONS_NAMESPACE=test.conformance \
+    BARKER_SEARCH_DEFAULT_LIMIT=2 \
+        php "$ROOT/vendor/bin/testbench" serve --host=127.0.0.1 --port="$PORT" --no-reload \
+        >"$RESULTS/server-$1.log" 2>&1 &
+    SERVER_PID=$!
+
+    for _ in $(seq 1 50); do
+        if curl --silent --fail --output /dev/null "$SERVER_URL/.well-known/ucp"; then
+            return 0
+        fi
+        sleep 0.2
+    done
+
+    echo "The workbench did not start; see $RESULTS/server-$1.log." >&2
+    exit 1
+}
+
+run_suite() { # name input suites
+    (cd "$SUITE" && uv run ucp-conformance \
+        --server_url="$SERVER_URL" \
+        --conformance_input="$2" \
+        --fixture_config="$INPUTS/test_fixtures.json" \
+        --agent_profile_url="$AGENT_PROFILE_URL" \
+        --mock_agent_port="$AGENT_PORT" \
+        --suite="$3") 2>&1 | tee "$RESULTS/$1.log"
+
+    return "${PIPESTATUS[0]}"
+}
+
+status=0
+
+start_server conformance
+run_suite public "$INPUTS/conformance_input.json" "core,shopping/catalog/catalog_test.py,common/identity_linking/identity_linking_test.py" || status=1
+stop_server
+
+start_server conformance-gated
+run_suite gated "$INPUTS/conformance_input_gated.json" "common/identity_linking/identity_linking_test.py" || status=1
+stop_server
+
+echo "Logs: $RESULTS"
+exit "$status"

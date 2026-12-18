@@ -6,7 +6,8 @@ env:
   - APP_URL=https://shop.example.test
 
 providers:
-  # - Workbench\App\Providers\WorkbenchServiceProvider
+  - RefactorCircus\Barker\BarkerServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
 
 migrations:
   - workbench/database/migrations

@@ -1,0 +1,7 @@
+{
+    "test_fixtures": {
+        "catalog_variant": {"product_id": "prod_roses", "variant_id": "var_roses_24"},
+        "catalog_product_with_options": {"id": "prod_tulips", "selected": [{"name": "Color", "label": "Pink"}, {"name": "Size", "label": "Large"}]},
+        "catalog_search_default_page_size": 2
+    }
+}

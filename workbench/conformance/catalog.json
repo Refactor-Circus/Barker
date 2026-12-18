@@ -1,0 +1,53 @@
+[
+    {
+        "id": "prod_roses",
+        "title": "Red Roses",
+        "description": "A dozen long-stem red roses, a classic flower bouquet.",
+        "categories": ["Bouquets"],
+        "options": {"Stems": ["12", "24"]},
+        "variants": [
+            {"id": "var_roses_12", "title": "Red Roses, 12 stems", "price": 3500, "sku": "ROSES-12", "options": {"Stems": "12"}},
+            {"id": "var_roses_24", "title": "Red Roses, 24 stems", "price": 6000, "sku": "ROSES-24", "options": {"Stems": "24"}}
+        ]
+    },
+    {
+        "id": "prod_tulips",
+        "title": "Spring Tulips",
+        "description": "Mixed tulips, a bright spring flower bunch.",
+        "categories": ["Bouquets"],
+        "options": {"Color": ["Yellow", "Pink"], "Size": ["Small", "Large"]},
+        "variants": [
+            {"id": "var_tulips_yellow_small", "title": "Yellow tulips, small", "price": 2000, "sku": "TULIPS-YS", "options": {"Color": "Yellow", "Size": "Small"}},
+            {"id": "var_tulips_yellow_large", "title": "Yellow tulips, large", "price": 3200, "sku": "TULIPS-YL", "options": {"Color": "Yellow", "Size": "Large"}},
+            {"id": "var_tulips_pink_small", "title": "Pink tulips, small", "price": 2100, "sku": "TULIPS-PS", "options": {"Color": "Pink", "Size": "Small"}},
+            {"id": "var_tulips_pink_large", "title": "Pink tulips, large", "price": 3300, "sku": "TULIPS-PL", "options": {"Color": "Pink", "Size": "Large"}}
+        ]
+    },
+    {
+        "id": "prod_lilies",
+        "title": "White Lilies",
+        "description": "Fragrant white lilies, a flower arrangement in a glass vase.",
+        "categories": ["Arrangements"],
+        "variants": [
+            {"id": "var_lilies", "title": "White Lilies", "price": 4500, "sku": "LILIES"}
+        ]
+    },
+    {
+        "id": "prod_sunflowers",
+        "title": "Sunflowers",
+        "description": "Five tall sunflowers, a cheerful flower gift.",
+        "categories": ["Bouquets"],
+        "variants": [
+            {"id": "var_sunflowers", "title": "Sunflowers", "price": 2800, "sku": "SUNFLOWERS"}
+        ]
+    },
+    {
+        "id": "prod_vase",
+        "title": "Glass Vase",
+        "description": "A clear glass vase, 25 cm.",
+        "categories": ["Accessories"],
+        "variants": [
+            {"id": "var_vase", "title": "Glass Vase", "price": 1500, "sku": "VASE-25"}
+        ]
+    }
+]
