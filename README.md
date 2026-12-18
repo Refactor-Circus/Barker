@@ -32,7 +32,7 @@ php artisan vendor:publish --tag="barker-config"
 php artisan vendor:publish --tag="barker-lang"     # optional: agent-facing messages
 ```
 
-The `barker` tag publishes both. Barker needs PHP 8.5 with ext-openssl and ext-curl; ext-sodium adds Ed25519 keys. It requires `refactor-circus/keystone`, `refactor-circus/guardian`, `refactor-circus/showroom`, `refactor-circus/polycart`, `refactor-circus/roster`, `laravel/mcp` and `laravel/passport`. Only Guardian is switched on by default; the other integrations stay off until configured (see [Contracts and adapters](#contracts-and-adapters)).
+The `barker` tag publishes both. Barker needs PHP 8.5 with ext-openssl and ext-curl; ext-sodium adds Ed25519 keys. It requires `refactor-circus/keystone` `^4.0`, `refactor-circus/guardian` `^4.0`, `refactor-circus/showroom` `^4.0`, `refactor-circus/polycart` `^4.0`, `refactor-circus/roster` `^4.0`, `laravel/mcp` and `laravel/passport`. Only Guardian is switched on by default; the other integrations stay off until configured (see [Contracts and adapters](#contracts-and-adapters)).
 
 Then:
 
@@ -194,6 +194,10 @@ A `tools/call` negotiates from `meta`, validates the input with the same Data ru
 - protocol failures are JSON-RPC errors whose `error.data` is `{code, content, continue_url?, retry_after?}`, answered with the matching HTTP status (400, 401, 403, 422, 424, 429, 503) and headers (`WWW-Authenticate`, `Retry-After`). Invalid arguments are -32602 with one `data.messages` entry per field, at the same RFC 9535 paths as REST. Failures of `barker.identity` and `barker.throttle` are the same JSON-RPC errors, with the request's id.
 
 Every answer echoes `Request-Id`. A `tools/call` of an operation listed in `barker.signatures.responses` is signed like its REST answer (`Content-Digest`, `Signature-Input`, `Signature`).
+
+### No audit history
+
+Barker serves no Keen history, on either transport: no `history` route under its prefix and no `list-barker-history-tool` on its MCP server, whatever `barker.keen.history.routes` or `barker.keen.history.mcp` say. Its REST and MCP endpoints are a public UCP surface for outside agents and platforms, and the tool list is the protocol's own, so an audit trail has no place there. Barker records nothing of its own to Keen either. Guardian, Polycart, Roster and Showroom serve their own history on their own APIs, behind their own `{package}.keen.history.*` flags.
 
 ### MCP edge
 
@@ -502,7 +506,6 @@ The suite exercises the REST binding only (checkout, cart and order tests skip: 
 - **Official conformance suite coverage.** It runs (see [Official suite](#official-suite)) but covers REST only; the MCP binding is covered by Barker's own wire tests. Catalog `unit_price` (a display comparator) is not emitted.
 - **Not served:** the A2A and embedded transports, and Web Bot Auth signatures (`web-bot-auth`-tagged signatures are skipped).
 - **Polycart quantity prices.** Polycart's price resolver takes no quantity, so `PolycartPriceProvider::quantityPrices()` returns the same unit price at every quantity.
-- **Guardian release.** Barker uses Guardian's OAuth authorization and resource server, which is on an unmerged Guardian branch. `composer.json` requires `refactor-circus/guardian: ^3.2`, which cannot be installed until that Guardian release is merged and tagged.
 
 ## Roadmap
 

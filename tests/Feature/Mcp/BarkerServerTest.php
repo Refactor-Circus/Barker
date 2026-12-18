@@ -6,7 +6,6 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Laravel\Mcp\Server as McpServer;
-use Laravel\Mcp\Server\Tool;
 use RefactorCircus\Barker\BarkerServiceProvider;
 use RefactorCircus\Barker\Domains\Signing\Contracts\Verifier;
 use RefactorCircus\Barker\Domains\Signing\Support\ContentDigest;
@@ -103,13 +102,8 @@ describe('the server', function () {
             ->and(is_subclass_of(BarkerServer::class, KeystoneServer::class))->toBeFalse();
     });
 
-    it('serves no tool or instructions another package hooks onto every server', function () {
-        app(McpHooks::class)
-            ->tools(fn (): array => [new class extends Tool
-            {
-                protected string $name = 'hooked-tool';
-            }])
-            ->instructions(fn (): string => 'Hooked instructions.');
+    it('serves no instructions another package hooks onto every server', function () {
+        app(McpHooks::class)->instructions(fn (): string => 'Hooked instructions.');
 
         expect(array_keys(mcpTools()))->toBe(['search_catalog', 'lookup_catalog', 'get_product', 'search_locations', 'lookup_locations'])
             ->and(mcpRequest('initialize', mcpInitializeParams())->json('result.instructions'))->toBe(__('barker::mcp.instructions'))

@@ -75,6 +75,11 @@ return [
     |                  `*` allows any. Requests without `Origin` (servers,
     |                  agents) always pass.
     |
+    | Neither surface serves Keen history: Barker has no `keen.history`
+    | keys, registers no history route and lists no history tool. Both are
+    | public, for outside agents and platforms, and the tool list is the
+    | protocol's own. The siblings serve their history on their own APIs.
+    |
     */
 
     'mcp' => [

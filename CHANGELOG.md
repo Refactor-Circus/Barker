@@ -2,7 +2,7 @@
 
 ## [Unreleased (v0.1.0)](https://github.com/refactor-circus/barker/commits/main)
 
-First release: the business side of the Universal Commerce Protocol `2026-08-25` for Laravel, over REST and MCP. Not to be tagged until Guardian `^3.2` is released. The official UCP conformance suite runs against the workbench (`composer conformance`): 0 failures at the pinned suite commit.
+To be released as v0.1.0, the first release: the business side of the Universal Commerce Protocol `2026-08-25` for Laravel, over REST and MCP. Requires `refactor-circus/keystone`, `refactor-circus/guardian`, `refactor-circus/polycart`, `refactor-circus/roster` and `refactor-circus/showroom` `^4.0`; `dev-main` is aliased to `0.1.x-dev`. The official UCP conformance suite runs against the workbench (`composer conformance`): 0 failures at the pinned suite commit.
 
 ### Added
 
@@ -16,6 +16,7 @@ First release: the business side of the Universal Commerce Protocol `2026-08-25`
 - **Locations:** `search_locations` and `lookup_locations` over a `LocationSource` (`ConfigLocationSource` by default), with text, distance, opening-hours, amenity, item and serves criteria.
 - **REST and MCP bindings:** the REST routes under `barker.routes.prefix` with the `barker.http`, `barker.identity`, `barker.throttle` and `barker.negotiate` middleware, and the MCP endpoint at `barker.mcp.web.route` (Barker's own route, `GET`/`DELETE` 405, an `Origin` guard with `barker.mcp.web.allowed_origins`) with the five protocol-named tools, their schemas built from the bundled release documents (search and lookup `outputSchema`s also admit the error envelope). The MCP edge depends on laravel/mcp's public contracts only (`Server`, `addMethod()`/`Method`, `Transport`, the JSON-RPC types), confined to `Mcp\Adapter` and pinned by canary tests; MCP answers of operations in `barker.signatures.responses` are signed.
 - **Errors and limits:** the UCP error envelope on every protocol failure, the protocol's JSON-RPC codes with matching HTTP statuses over MCP, and `barker.throttle` (keyed by token client, user, platform profile host on REST and MCP, then IP) with `RateLimit-Policy` and `RateLimit` fields.
+- **No audit history on the UCP surface:** Barker registers no Keen history route and no history tool, even with `barker.keen.history.*` set: its REST and MCP endpoints are public, for outside agents and platforms, and their tool list is the protocol's. The siblings serve their own history on their own APIs.
 - **Contracts and adapters:** contracts for the catalog, visibility, prices, availability, options, locations, buyers, identity, binding, profile fetching, keys and signing, each with a default the host can replace, and adapters for Showroom, Polycart, Roster and Guardian behind `barker.{showroom,polycart,roster,guardian}.enabled`.
 - `Money` (integer minor units, ISO 4217 exponents), `Protocol::VERSION`, and the `Barker` helpers `corsPaths()`, `scopes()`, `protectedResources()` and `extensionNamespace()`.
 - Conformance tests validating every response on both transports against the vendored UCP schemas, a REST route check against the release's OpenAPI documents, and `bin/conformance` (`composer conformance`, a manual CI workflow) running the official UCP suite against the workbench.
