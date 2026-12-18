@@ -42,18 +42,18 @@ depends on: 1, 2, 3
 files: src/Domains/Agent/**, lang/en/agent.php, tests/Unit/Agent/*, tests/Feature/Agent/*, tests/Support/Agent.php
 criteria: 15, 16, 17, 18, 19, 20, 21, 22, 23 (wiring), 24, 25, 26
 
-- [ ] 4.1 Write tests: UCP-Agent parsing, the AddressPolicy (IPv4 and IPv6), SafeProfileFetcher (`Http::fake` plus the fake resolver; pinning options; no redirects; the size bound; malformed and unreachable profiles), cache TTL clamping and LRU, the budget and backoff with 503, async discovery, the registry, the version, intersection and pruning, capabilities_incompatible (200), the Negotiate middleware with digest and signatures (signed with Group 2's signer against a faked platform profile carrying that key), identity binding wiring, and the log line.
-- [ ] 4.2 Implement them. `tests/Support/Agent.php` gives `fakePlatform(array $capabilities = …, array $keys = [])`, which fakes DNS and HTTP for `https://platform.example/.well-known/ucp`, and `ucpHeaders()`.
-- [ ] 4.3 Run composer test:unit; all green
+- [x] 4.1 Write tests: UCP-Agent parsing, the AddressPolicy (IPv4 and IPv6), SafeProfileFetcher (`Http::fake` plus the fake resolver; pinning options; no redirects; the size bound; malformed and unreachable profiles), cache TTL clamping and LRU, the budget and backoff with 503, async discovery, the registry, the version, intersection and pruning, capabilities_incompatible (200), the Negotiate middleware with digest and signatures (signed with Group 2's signer against a faked platform profile carrying that key), identity binding wiring, and the log line.
+- [x] 4.2 Implement them. `tests/Support/Agent.php` gives `fakePlatform(array $capabilities = …, array $keys = [])`, which fakes DNS and HTTP for `https://platform.example/.well-known/ucp`, and `ucpHeaders()`.
+- [x] 4.3 Run composer test:unit; all green
 
 ## Group 5: Discovery
 depends on: 1, 2, 3
 files: src/Domains/Discovery/**, tests/Feature/Discovery/*
 criteria: 9, 10, 11, 14 (README rotation text lives in group 10)
 
-- [ ] 5.1 Write tests: the profile shape and schema, ETag and 304, Cache-Control, each surface toggle dropping exactly its entries, keys, the identity-linking config, and https enforcement in production.
-- [ ] 5.2 Implement them. The capabilities come from `Barker::surfaces()`, built from config and LocationSource.
-- [ ] 5.3 Run composer test:unit; all green
+- [x] 5.1 Write tests: the profile shape and schema, ETag and 304, Cache-Control, each surface toggle dropping exactly its entries, keys, the identity-linking config, and https enforcement in production.
+- [x] 5.2 Implement them. The capabilities come from `Barker::surfaces()`, built from config and LocationSource.
+- [x] 5.3 Run composer test:unit; all green
 
 ## Group 6: Catalog
 depends on: 4, 5

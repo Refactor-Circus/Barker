@@ -13,3 +13,13 @@ Decisions (pending owner review): contracts take Symfony Request/Response; `veri
 ## Group 3: Identity and throttle
 Decisions (pending owner review): Guardian registration deferred to `booted()`; both protected resources always registered, `covers` = plain prefixes; Barker builds its own `BearerChallenge` (Guardian's is final; Domains may not import Guardian) with `realm` = Guardian issuer; `sub` absent or equal to `client_id` = client-credentials (no user), unknown `sub` refused (fail closed); `insufficient_scope` set = the operation's scope; lang keys by enum case name.
 Lead fix: `loadTranslationsFrom()` moved to `BarkerServiceProvider::register()` (domain providers boot first).
+
+## Group 4: Agent and negotiation
+Decisions (pending owner review): transport-neutral `Support\Negotiator` (REST middleware and MCP share it); with `agent.required=false` an unnegotiated `Negotiated` built from the business capabilities; async discovery answers 503 `discovery_pending`; pre-approved profiles skip the global budget but keep per-URI backoff; profiles cached as arrays, LRU index in one cache entry (not atomic across processes); extra RFC 6890 ranges blocked; `continue_url` = `continue_urls.catalog` else `app.url`; unknown `agent.trust`/`signatures.inbound` throw at read time.
+Deviation: `AgentHeader` (static parser) under `Data/`, `Operation` enum under `Support/`, as the spec layout placed them.
+
+## Group 5: Discovery
+Decisions (pending owner review): capability `spec` URLs use the per-operation pages (`shopping/catalog/search`, `common/location/lookup`, `common/identity-linking`); endpoints forced to https in production; weak If-None-Match comparison, 304 keeps ETag/Cache-Control/Vary.
+
+## Lead reconciliation after wave 3
+`Agent\Support\BusinessCapabilities` is the single capability source: it reads surfaces from `Discovery\Support\Surfaces` (locations only while at least one is configured), and `BuildProfileAction` presents its entries, adding identity-linking `config`. `sha1` (forbidden by the security preset) replaced by sha256 in cache keys. `ext-curl` added to `require` (address pinning uses `CURLOPT_RESOLVE`). Gate: 633 tests, phpstan 0, pint, type coverage 100 %.
