@@ -7,9 +7,6 @@ namespace RefactorCircus\Barker\Mcp\Tools;
 use Illuminate\Container\Container;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Validation\ValidationException;
-use Laravel\Mcp\Request;
-use Laravel\Mcp\Response;
-use Laravel\Mcp\ResponseFactory;
 use RefactorCircus\Barker\Domains\Agent\Data\AgentHeader;
 use RefactorCircus\Barker\Domains\Agent\Data\Negotiated;
 use RefactorCircus\Barker\Domains\Agent\Support\Negotiator;
@@ -19,32 +16,23 @@ use RefactorCircus\Barker\Domains\Identity\Data\Identity;
 use RefactorCircus\Barker\Domains\Identity\Http\Middleware\ResolveIdentity;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
 use RefactorCircus\Barker\Mcp\Support\ToolSchemas;
-use RefactorCircus\Keystone\Mcp\Tool;
 
 /**
  * A UCP operation as a flat MCP tool named by its `operationId`
  * (`search_catalog`, ...), whose arguments are `{meta, catalog|location}`.
  *
- * `toArray()` publishes the release's own schemas (`ToolSchemas`): the
- * OpenRPC params as `inputSchema` and the result as `outputSchema`. A tool
- * is listed only while its surface is on: the catalog tools while
- * `catalog.enabled` is, the location tools while locations are served.
+ * A plain Barker class: the MCP adapter (`Mcp\Adapter`) lists it through
+ * `definition()` and calls it through `call()`. A tool is listed only
+ * while its surface is on: the catalog tools while `catalog.enabled` is,
+ * the location tools while locations are served.
  *
- * `call()` is the whole operation, shared by both MCP entry points: it
- * negotiates from `meta["ucp-agent"].profile` with the REST `Negotiator`,
- * answers `capabilities_incompatible` as a result, then validates the
- * operation's input with its Data rules and runs the same action as REST.
- * `CallUcpTool` turns its failures into JSON-RPC errors; `handle()`, which
- * an in-process caller reaches through laravel/mcp's own `tools/call`,
- * into `isError` results.
+ * `call()` is the whole operation: it negotiates from
+ * `meta["ucp-agent"].profile` with the REST `Negotiator`, answers
+ * `capabilities_incompatible` as a result, then validates the operation's
+ * input with its Data rules and runs the same action as REST.
  */
-abstract class UcpTool extends Tool
+abstract class UcpTool
 {
-    public function __construct()
-    {
-        $this->description = self::text('tools.'.$this->operation()->value.'.description');
-    }
-
     /**
      * The operation the tool runs.
      */
@@ -71,6 +59,11 @@ abstract class UcpTool extends Tool
         return self::text('tools.'.$this->operation()->value.'.title');
     }
 
+    public function description(): string
+    {
+        return self::text('tools.'.$this->operation()->value.'.description');
+    }
+
     /**
      * The argument holding the operation's input: `catalog` or `location`.
      */
@@ -80,11 +73,37 @@ abstract class UcpTool extends Tool
     }
 
     /**
-     * Listed only while the tool's surface is on.
+     * Whether the tool is listed: while its surface is on.
      */
-    public function shouldRegister(Surfaces $surfaces): bool
+    public function listed(Surfaces $surfaces): bool
     {
         return $this->operation()->isCatalog() ? $surfaces->catalog() : $surfaces->locations();
+    }
+
+    /**
+     * The tool's `tools/list` entry, with the release's schemas
+     * (`ToolSchemas`) as they are built.
+     *
+     * @return array{name: string, title: string, description: string, inputSchema: array<string, mixed>, outputSchema: array<string, mixed>, annotations: array<string, bool|string>}
+     */
+    public function definition(): array
+    {
+        $schemas = Container::getInstance()->make(ToolSchemas::class);
+
+        return [
+            'name' => $this->name(),
+            'title' => $this->title(),
+            'description' => $this->description(),
+            'inputSchema' => $schemas->input($this->operation()),
+            'outputSchema' => $schemas->output($this->operation()),
+            'annotations' => [
+                'title' => $this->title(),
+                'readOnlyHint' => true,
+                'destructiveHint' => false,
+                'idempotentHint' => true,
+                'openWorldHint' => false,
+            ],
+        ];
     }
 
     /**
@@ -115,22 +134,6 @@ abstract class UcpTool extends Tool
     }
 
     /**
-     * The tool called in process through laravel/mcp's `tools/call`
-     * (Barker's own server answers through `CallUcpTool`): failures are
-     * `isError` results carrying the UCP content.
-     */
-    public function handle(Request $request, HttpRequest $http): Response|ResponseFactory
-    {
-        try {
-            return Response::structured($this->call($request->all(), $http));
-        } catch (ValidationException $exception) {
-            return Response::error($exception->getMessage());
-        } catch (ProtocolErrorException $exception) {
-            return Response::error($exception->content());
-        }
-    }
-
-    /**
      * The platform profile of the call: `meta["ucp-agent"].profile`, null
      * when the call carries no `ucp-agent`.
      *
@@ -157,32 +160,6 @@ abstract class UcpTool extends Tool
         $agent = $meta['ucp-agent'];
 
         return AgentHeader::validate(is_array($agent) ? ($agent['profile'] ?? null) : null);
-    }
-
-    /**
-     * The tool definition, with the release's schemas published as they
-     * are.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(): array
-    {
-        $schemas = Container::getInstance()->make(ToolSchemas::class);
-
-        return $this->mergeMeta($this->mergeIcons([
-            'name' => $this->name(),
-            'title' => $this->title(),
-            'description' => $this->description(),
-            'inputSchema' => $schemas->input($this->operation()),
-            'outputSchema' => $schemas->output($this->operation()),
-            'annotations' => [
-                'title' => $this->title(),
-                'readOnlyHint' => true,
-                'destructiveHint' => false,
-                'idempotentHint' => true,
-                'openWorldHint' => false,
-            ],
-        ]));
     }
 
     /**

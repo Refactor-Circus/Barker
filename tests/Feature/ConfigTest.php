@@ -64,8 +64,8 @@ it('reads env() only as a default and coerces booleans strictly', function () {
 it('ships safe defaults', function () {
     expect(config('barker.discovery.max_age'))->toBe(300)
         ->and(config('barker.routes.middleware'))->toBe(['barker.http', 'barker.identity', 'barker.throttle', 'barker.negotiate'])
-        ->and(config('barker.mcp.web.middleware'))->toBe(['barker.http:mcp', 'barker.mcp-status', 'barker.identity', 'barker.throttle'])
-        ->and(config('barker.mcp.local.enabled'))->toBeFalse()
+        ->and(config('barker.mcp.web.middleware'))->toBe(['barker.http:mcp', 'barker.identity', 'barker.throttle'])
+        ->and(config('barker.mcp.web.allowed_origins'))->toBe([])
         ->and(config('barker.http.require_request_id'))->toBeTrue()
         ->and(config('barker.agent.required'))->toBeTrue()
         ->and(config('barker.agent.trust'))->toBe('allow_all')

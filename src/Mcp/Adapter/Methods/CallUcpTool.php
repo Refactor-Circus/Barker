@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace RefactorCircus\Barker\Mcp\Methods;
+namespace RefactorCircus\Barker\Mcp\Adapter\Methods;
 
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
@@ -12,21 +12,24 @@ use JsonException;
 use Laravel\Mcp\Exceptions\JsonRpcException;
 use Laravel\Mcp\Server\Contracts\Method;
 use Laravel\Mcp\Server\ServerContext;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Transport\JsonRpcRequest;
 use Laravel\Mcp\Transport\JsonRpcResponse;
 use RefactorCircus\Barker\Data\Message;
 use RefactorCircus\Barker\Domains\Agent\Data\AgentHeader;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
-use RefactorCircus\Barker\Http\Middleware\McpStatus;
+use RefactorCircus\Barker\Mcp\McpExchange;
+use RefactorCircus\Barker\Mcp\Support\RpcError;
 use RefactorCircus\Barker\Mcp\Tools\UcpTool;
+use RefactorCircus\Barker\Mcp\UcpTools;
 use RefactorCircus\Barker\Support\JsonPath;
 use Throwable;
 
 /**
- * `tools/call` on Barker's server, in place of laravel/mcp's.
+ * `tools/call` on Barker's server, in place of laravel/mcp's (registered
+ * with `Server::addMethod()`).
  *
- * A UCP tool runs through `UcpTool::call()`: negotiation from
+ * The tool is found among the listed `UcpTools` by name; an unknown or
+ * unlisted name is -32602. A UCP tool runs through `UcpTool::call()`: negotiation from
  * `meta["ucp-agent"]`, the operation's Data rules, the REST action. Its
  * answer is a result carrying the REST body as `structuredContent` and as
  * `content[0].text`; business outcomes (`not_found`,
@@ -37,9 +40,9 @@ use Throwable;
  * -32600 digest and algorithm, -32602 invalid params, -32603 internal),
  * `message` and `data.content` holding the UCP content, and
  * `data: {code, content, continue_url?, retry_after?}`. Invalid params add
- * `data.messages`, one per field with its RFC 9535 path. The failure is
- * recorded for `barker.mcp-status`, which sets its HTTP status and
- * headers.
+ * `data.messages`, one per field with its RFC 9535 path. The operation
+ * and the failure are recorded on the request's `McpExchange`, from which
+ * the transport sets the HTTP status and headers (and signs).
  *
  * Each UCP call writes the `barker.request` log line REST writes:
  * `{request_id, profile_host, operation, outcome}`, the outcome being the
@@ -50,6 +53,8 @@ final readonly class CallUcpTool implements Method
     public function __construct(
         private Request $request,
         private ExceptionHandler $handler,
+        private UcpTools $tools,
+        private McpExchange $exchange,
     ) {}
 
     /**
@@ -63,11 +68,13 @@ final readonly class CallUcpTool implements Method
             throw new JsonRpcException('Missing [name] parameter.', ProtocolErrorException::RPC_INVALID_PARAMS, $request->id);
         }
 
-        $tool = $context->tools()->first(fn (Tool $candidate): bool => $candidate instanceof UcpTool && $candidate->name() === $name);
+        $tool = $this->tools->find($name);
 
         if (! $tool instanceof UcpTool) {
             throw new JsonRpcException("Tool [{$name}] not found.", ProtocolErrorException::RPC_INVALID_PARAMS, $request->id);
         }
+
+        $this->exchange->operation($tool->operation());
 
         // The server has already refused arguments that are not an object.
         $arguments = $request->params['arguments'] ?? [];
@@ -135,16 +142,16 @@ final readonly class CallUcpTool implements Method
     }
 
     /**
-     * The JSON-RPC error answering a protocol failure, recorded for
-     * `barker.mcp-status`.
+     * The JSON-RPC error answering a protocol failure, recorded on the
+     * exchange for the transport.
      *
      * @param  list<array<string, string>>|null  $messages
      */
     private function failure(JsonRpcRequest $request, ProtocolErrorException $error, ?array $messages = null): JsonRpcException
     {
-        McpStatus::remember($this->request, $error);
+        $this->exchange->failure($error);
 
-        return new JsonRpcException($error->content(), $error->rpcCode, $request->id, McpStatus::data($error, $messages));
+        return new JsonRpcException($error->content(), $error->rpcCode, $request->id, RpcError::data($error, $messages));
     }
 
     /**

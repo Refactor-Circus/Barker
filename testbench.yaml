@@ -1,5 +1,10 @@
 laravel: '@testbench'
 
+# Barker derives its extension namespace from app.url's host and refuses to
+# boot without one, so the workbench needs a domain (package:discover too).
+env:
+  - APP_URL=https://shop.example.test
+
 providers:
   # - Workbench\App\Providers\WorkbenchServiceProvider
 

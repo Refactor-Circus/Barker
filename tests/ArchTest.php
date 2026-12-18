@@ -106,6 +106,21 @@ arch('nothing outside the domains uses the integrations')
     ])
     ->not->toUse('RefactorCircus\Barker\Integrations');
 
+// laravel/mcp is reached only through the MCP adapter, and only through its
+// public contracts (Transport, Method + addMethod, Server, the JSON-RPC
+// value types); every other class depends on Barker's own types.
+arch('only the MCP adapter imports laravel/mcp')
+    ->expect(fn (): array => array_values(array_filter(
+        archPackageFiles('src'),
+        fn (string $path): bool => ! str_contains($path, '/src/Mcp/Adapter/')
+            && preg_match('/Laravel\\\\Mcp\\\\/', (string) file_get_contents($path)) === 1,
+    )))
+    ->toBeEmpty();
+
+arch('the UCP tools are plain Barker classes')
+    ->expect('RefactorCircus\Barker\Mcp\Tools')
+    ->not->toUse(['Laravel\Mcp', 'RefactorCircus\Keystone\Mcp']);
+
 // AC 65: Barker is a generic UCP package; no host's names leak into it.
 // Case-sensitive, and `Erp` only as a word or a camel-case part: it matches
 // `Erp`, `ErpSource` and `isErp`, but not `Erpm` or `interpret`.

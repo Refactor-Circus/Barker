@@ -43,4 +43,6 @@ return [
     ],
 
     'argument_required' => 'The :argument argument is required and must be a JSON object.',
+
+    'origin_not_allowed' => 'The request origin is not allowed.',
 ];

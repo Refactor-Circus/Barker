@@ -16,6 +16,7 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Barker\Data\Envelope;
 use RefactorCircus\Barker\Data\Message;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
+use RefactorCircus\Barker\Mcp\Support\RpcError;
 use RefactorCircus\Barker\Support\JsonPath;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
@@ -36,7 +37,11 @@ use UnexpectedValueException;
  *   reaches a body.
  *
  * `barker.http:mcp` serves the MCP route: it skips the `Request-Id` and
- * content-type rules, which JSON-RPC framing replaces.
+ * content-type rules, which JSON-RPC framing replaces, and a failure of
+ * the middleware inside it (`barker.identity`, `barker.throttle`) is the
+ * JSON-RPC error instead of the envelope: the request's id, the UCP code
+ * mapping, `data: {code, content, continue_url?, retry_after?}`, and the
+ * failure's HTTP status and headers.
  */
 final class ProtocolHttp
 {
@@ -63,14 +68,14 @@ final class ProtocolHttp
                 throw new UnexpectedValueException('The route did not return a response.');
             }
         } catch (Throwable $throwable) {
-            $response = $this->render($throwable, report: true);
+            $response = $this->render($request, $transport, $throwable, report: true);
         }
 
         $exception = $this->exceptionOf($response);
 
         if ($exception !== null && ! $exception instanceof HttpResponseException) {
             // The pipeline already reported it while turning it into a response.
-            $response = $this->render($exception, report: false);
+            $response = $this->render($request, $transport, $exception, report: false);
         }
 
         if (is_string($requestId) && $requestId !== '') {
@@ -124,9 +129,9 @@ final class ProtocolHttp
         return ! is_scalar($value) || (filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true);
     }
 
-    private function render(Throwable $throwable, bool $report): JsonResponse
+    private function render(Request $request, ?string $transport, Throwable $throwable, bool $report): JsonResponse
     {
-        if ($throwable instanceof ValidationException) {
+        if ($throwable instanceof ValidationException && $transport !== self::MCP) {
             return $this->renderValidation($throwable);
         }
 
@@ -134,6 +139,10 @@ final class ProtocolHttp
 
         if ($report && $error->status >= 500) {
             $this->handler->report($throwable);
+        }
+
+        if ($transport === self::MCP) {
+            return RpcError::response($request, $error);
         }
 
         return new JsonResponse(Envelope::fromException($error), $error->status, $error->responseHeaders());

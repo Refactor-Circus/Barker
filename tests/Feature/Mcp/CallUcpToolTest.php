@@ -5,16 +5,12 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Laravel\Mcp\Request as McpRequest;
-use Laravel\Mcp\Server\ToolInvoker;
-use Laravel\Mcp\Transport\JsonRpcRequest;
 use RefactorCircus\Barker\Domains\Identity\Enums\UcpScope;
 use RefactorCircus\Barker\Domains\Identity\Support\BearerChallenge;
 use RefactorCircus\Barker\Domains\Location\Contracts\LocationSource;
 use RefactorCircus\Barker\Domains\Location\Data\Location;
 use RefactorCircus\Barker\Domains\Signing\Support\ContentDigest;
 use RefactorCircus\Barker\Exceptions\PricingUnavailableException;
-use RefactorCircus\Barker\Mcp\Tools\SearchCatalogTool;
 use RefactorCircus\Barker\Protocol;
 
 /*
@@ -261,26 +257,5 @@ describe('rate limits (AC 34)', function () {
         expectMcpError($response, -32000, 'rate_limited', 429);
         $response->assertJsonPath('id', 1)->assertHeader('Retry-After');
         expect($response->json('error.data.retry_after'))->toBe((int) $response->headers->get('Retry-After'))->toBeGreaterThan(0);
-    });
-});
-
-describe('in process', function () {
-    it('answers laravel/mcp\'s own tools/call with a structured result or an isError result', function () {
-        fakePlatform();
-        $tool = app(SearchCatalogTool::class);
-        $invoke = function (array $arguments) use ($tool): array {
-            $arguments = json_decode((string) json_encode($arguments), true);
-            app()->instance('mcp.request', new McpRequest($arguments));
-
-            return (new ToolInvoker)->invoke($tool, new JsonRpcRequest(1, 'tools/call', ['name' => 'search_catalog', 'arguments' => $arguments]))->toArray();
-        };
-
-        $ok = $invoke(mcpArguments('search_catalog', ['query' => 'boots']));
-        $refused = $invoke(mcpArguments('search_catalog', ['query' => 'boots'], profile: null));
-
-        expect($ok['result']['structuredContent']['products'][0]['id'])->toBe('boots')
-            ->and($ok['result']['isError'])->toBeFalse()
-            ->and($refused['result']['isError'])->toBeTrue()
-            ->and($refused['result']['content'][0]['text'])->toBe(__('barker::http.invalid_profile_url'));
     });
 });

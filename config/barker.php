@@ -60,17 +60,20 @@ return [
     | The UCP MCP binding: the tools search_catalog, lookup_catalog,
     | get_product, search_locations and lookup_locations over Streamable
     | HTTP at `web.route`, which the profile advertises as the MCP endpoint
-    | and which must be https in production.
+    | and which must be https in production. Barker serves the route itself
+    | (POST, plus GET/DELETE answering 405), through laravel/mcp's public
+    | contracts only; there is no stdio transport.
     |
     | Like the REST routes, the web server is PUBLIC BY DESIGN: do not add
-    | `auth:api`. `barker.http:mcp` maps errors, `barker.mcp-status` sets the
-    | HTTP status UCP requires for each JSON-RPC error, `barker.identity`
-    | validates a bearer token when one is sent and `barker.throttle` rate
-    | limits. Negotiation runs inside each tools/call from
-    | `arguments.meta["ucp-agent"]`.
+    | `auth:api`. `barker.http:mcp` maps every failure to the UCP JSON-RPC
+    | error and its HTTP status, `barker.identity` validates a bearer token
+    | when one is sent and `barker.throttle` rate limits. Negotiation runs
+    | inside each tools/call from `arguments.meta["ucp-agent"]`.
     |
-    | local: The stdio server (`php artisan mcp:start {handle}`), off by
-    |        default; it runs as whoever starts it.
+    | allowed_origins: Browser origins allowed to call the endpoint besides
+    |                  app.url's and loopback hosts (DNS-rebinding guard);
+    |                  `*` allows any. Requests without `Origin` (servers,
+    |                  agents) always pass.
     |
     */
 
@@ -78,11 +81,8 @@ return [
         'web' => [
             'enabled' => filter_var(env('BARKER_MCP_WEB_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
             'route' => env('BARKER_MCP_ROUTE', 'ucp/mcp'),
-            'middleware' => ['barker.http:mcp', 'barker.mcp-status', 'barker.identity', 'barker.throttle'],
-        ],
-        'local' => [
-            'enabled' => filter_var(env('BARKER_MCP_LOCAL_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
-            'handle' => env('BARKER_MCP_LOCAL_HANDLE', 'barker'),
+            'middleware' => ['barker.http:mcp', 'barker.identity', 'barker.throttle'],
+            'allowed_origins' => [],
         ],
     ],
 

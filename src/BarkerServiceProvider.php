@@ -7,17 +7,16 @@ namespace RefactorCircus\Barker;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Mcp\Facades\Mcp;
-use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
 use RefactorCircus\Barker\Domains\Agent\AgentServiceProvider;
 use RefactorCircus\Barker\Domains\Catalog\CatalogServiceProvider;
 use RefactorCircus\Barker\Domains\Discovery\DiscoveryServiceProvider;
+use RefactorCircus\Barker\Domains\Discovery\Support\Surfaces;
 use RefactorCircus\Barker\Domains\Identity\IdentityServiceProvider;
 use RefactorCircus\Barker\Domains\Location\LocationServiceProvider;
 use RefactorCircus\Barker\Domains\Signing\SigningServiceProvider;
-use RefactorCircus\Barker\Http\Middleware\McpStatus;
 use RefactorCircus\Barker\Http\Middleware\ProtocolHttp;
-use RefactorCircus\Barker\Mcp\BarkerServer;
+use RefactorCircus\Barker\Mcp\Adapter\McpEndpoint;
+use RefactorCircus\Barker\Mcp\McpExchange;
 use RefactorCircus\Barker\Support\ConfigValidator;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
@@ -40,13 +39,15 @@ class BarkerServiceProvider extends PackageServiceProvider
 
     /**
      * Barker serves a public protocol surface: it has no policies or
-     * abilities, so Keystone's authorization switch does not apply.
+     * abilities, so Keystone's authorization switch does not apply. It
+     * names no MCP server: Barker serves its UCP MCP endpoint itself
+     * (`registerMcp()`), so Keystone neither routes it nor extends it
+     * through `McpHooks`.
      */
     protected function definition(): Package
     {
         return Package::make('barker', __NAMESPACE__)
             ->label('Barker')
-            ->server(BarkerServer::class)
             ->authorization(false);
     }
 
@@ -67,6 +68,7 @@ class BarkerServiceProvider extends PackageServiceProvider
         }
 
         $this->app->singleton(Barker::class);
+        $this->app->scoped(McpExchange::class);
     }
 
     /**
@@ -78,9 +80,8 @@ class BarkerServiceProvider extends PackageServiceProvider
 
         $router = $this->app->make(Router::class);
         $router->aliasMiddleware('barker.http', ProtocolHttp::class);
-        $router->aliasMiddleware('barker.mcp-status', McpStatus::class);
 
-        $this->registerMcp();
+        $this->registerMcp($router);
 
         if (! $this->app->runningInConsole()) {
             return;
@@ -96,20 +97,30 @@ class BarkerServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Serve `BarkerServer` per the `mcp` config key. laravel/mcp's
-     * `AddWwwAuthenticateHeader` is taken off the web route: it would
-     * replace the `WWW-Authenticate` challenge `barker.identity` and the
-     * scope gate answer a 401 with (`realm="{issuer}"`) by its own.
+     * The UCP MCP endpoint at `mcp.web.route`, while `mcp.web.enabled` is
+     * on: `POST` with `mcp.web.middleware`, and `GET`/`DELETE` answering
+     * 405 (MCP Streamable HTTP). Registered with the router directly, not
+     * through laravel/mcp's `Mcp::web()`, so none of laravel/mcp's route
+     * middleware (such as its `WWW-Authenticate` header, which would
+     * replace the challenge `barker.identity` answers with) attaches.
      */
-    private function registerMcp(): void
+    private function registerMcp(Router $router): void
     {
-        $this->registerMcpServer();
-
-        $route = $this->app->make(Repository::class)->get('barker.mcp.web.route', 'ucp/mcp');
-
-        if (is_string($route) && class_exists(Mcp::class)) {
-            Mcp::getWebServer(trim($route, '/'))?->withoutMiddleware(AddWwwAuthenticateHeader::class);
+        if (! $this->app->make(Surfaces::class)->mcp()) {
+            return;
         }
+
+        $config = $this->app->make(Repository::class);
+        $route = $config->get('barker.mcp.web.route', 'ucp/mcp');
+        $route = trim(is_string($route) ? $route : 'ucp/mcp', '/');
+        $middleware = $config->get('barker.mcp.web.middleware', []);
+
+        $router->post($route, McpEndpoint::class)
+            ->middleware(is_array($middleware) ? array_values(array_filter($middleware, is_string(...))) : [])
+            ->name('barker.mcp');
+
+        $router->get($route, [McpEndpoint::class, 'methodNotAllowed'])->name('barker.mcp.get');
+        $router->delete($route, [McpEndpoint::class, 'methodNotAllowed'])->name('barker.mcp.delete');
     }
 
     /**
