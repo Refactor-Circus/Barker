@@ -1,0 +1,6 @@
+Universal Commerce Protocol (UCP) schemas and service documents, version 2026-08-25.
+
+Copied unmodified from https://github.com/Universal-Commerce-Protocol/ucp at tag
+v2026-08-25 (commit 87dd4b1fcff9105d68173120897237fa784c74ef), directory source/.
+Licensed under the Apache License, Version 2.0 (see LICENSE in this directory).
+They are used only by Barker's conformance tests.

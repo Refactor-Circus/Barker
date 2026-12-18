@@ -1,0 +1,15 @@
+id: 2026-12-18-1356-barker-v0-1-ucp-discovery-negotiation-si
+title: 'Barker v0.1: UCP discovery, negotiation, signatures, identity linking, catalog and locations'
+status: done
+created: '2026-12-18 13:56'
+source_draft: <host-app>/docs/agent/product/parity/new-packages/ucp/ (revision 2)
+contract:
+  protocol: Universal Commerce Protocol
+  version: '2026-08-25'
+  source: https://github.com/Universal-Commerce-Protocol/ucp@v2026-08-25 (87dd4b1f)
+decisions_owner_review: pending   # D-B1..D-B14 decided during build, pending owner review
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: d295e8d37ff0
+approved_by: delegated (owner delegated decisions to the build; see shape.md D-B*)
