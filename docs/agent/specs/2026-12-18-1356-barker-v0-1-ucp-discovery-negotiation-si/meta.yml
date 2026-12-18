@@ -1,6 +1,6 @@
 id: 2026-12-18-1356-barker-v0-1-ucp-discovery-negotiation-si
 title: 'Barker v0.1: UCP discovery, negotiation, signatures, identity linking, catalog and locations'
-status: in-progress
+status: done
 created: '2026-12-18 13:56'
 source_draft: <host-app>/docs/agent/product/parity/new-packages/ucp/ (revision 2)
 contract:

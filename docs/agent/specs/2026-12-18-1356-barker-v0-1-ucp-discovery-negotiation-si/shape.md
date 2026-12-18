@@ -135,4 +135,14 @@ The draft's decisions D-001 to D-022 stand unless a decision below or a correcti
 | testing/test-layers | Unit, Feature/Http, Feature/Mcp and Conformance layers. |
 | testing/arch-tests | The suite preset plus Barker's own rules. |
 
-Standards retrospective: pending (recorded at verification).
+Standards retrospective: no changes to the shared standards in this job. The standards live in the sibling package `refactor-circus/standards`, which this job may not modify. Instead, 14 evidence rows are recorded in `docs/agent/standards-feedback.md` for `/ring-master-discover-standards`. They cover:
+- protocol routes outside the Keystone API prefix;
+- the MCP conventions: flat protocol tools, `toArray()` schemas, the replaced `tools/call` and bypassed `McpHooks`;
+- the protocol error envelope instead of Keystone's;
+- no Scramble OpenAPI, with the route-match test instead (D-B12);
+- mutable request-scoped value objects (`PriceSheet`, `ConfigLocationSource`);
+- shared orchestration in Support (`CatalogPipeline`/`CatalogRun`);
+- `->authorization(false)` for a public protocol surface;
+- `LogicException` for packaging faults.
+
+The candidate pattern for a new standard: a protocol package that implements an external wire contract vendors the contract's schemas and validates every response against them in tests (AC 66/67).

@@ -389,3 +389,15 @@ They follow the draft's "Contracts (phase 1)" section. The differences:
 - **laravel/mcp workarounds** (D-B5). They could break on a laravel/mcp minor release. Raise the gaps upstream.
 - **Showroom attribute codes.** These are host-chosen, so the adapter is opt-in (D-B6).
 - **Phase 2 dependencies.** Polycart idempotent conversion, tax and shipping (draft Q12, Q13).
+
+## As built
+
+- **Guardian release needed.** `composer.json` requires `refactor-circus/guardian ^3.2`, whose OAuth authorization and resource server exist only on Guardian's unmerged job branch `ring-master/2026-12-18-1305-oauth-authorization-and-resource-server`. Locally the gitignored `composer.local.paths.json` links that worktree as 3.2.0. CI cannot install until Guardian 3.2 is released; bump the lock then.
+- **Official conformance (D-B13).** The in-package conformance suite (`tests/Conformance`) validates every v0.1 operation on REST and MCP against the vendored 2026-08-25 schemas, OpenAPI and OpenRPC documents. The official UCP Python conformance suite has not been run; v0.1.0 must not be tagged without it.
+- **Runtime schemas.** The MCP tool schemas are built from a runtime copy of the release at `resources/ucp/2026-08-25/`, byte-identical to `tests/Fixtures/ucp/2026-08-25/` (asserted by a test).
+- **MCP (D-B5).** `tools/call` is replaced by `CallUcpTool`; `barker.mcp-status` rewrites HTTP statuses and renders identity/throttle failures as JSON-RPC errors; laravel/mcp's `AddWwwAuthenticateHeader` is removed from the route; Keystone `McpHooks` are bypassed on `BarkerServer`.
+- **AC 65 wording.** The integration rule is enforced as built: the Identity provider binds Guardian and Roster adapters, the Catalog provider binds Showroom and Polycart adapters; no other Domains code uses Integrations.
+- **AC 68.** `Barker::corsPaths()` is an instance method on the container singleton (`app(Barker::class)->corsPaths()`).
+- **Known gaps found during build** (in the README): search/lookup outputSchema does not admit the error envelope, so strict MCP clients may reject `capabilities_incompatible`; `barker.throttle` keys MCP calls by principal then IP rather than platform; Polycart quantity prices are unit prices; `BuyerResolver` runs twice per REST catalog request.
+- **Main checkout.** The `main` branch of `../Barker` still has the scaffold-era composer.json (brick/math, ext-curl and ext-openssl changes are on this job branch and arrive with the merge).
+- Per-group decisions are logged in `build.md`; all are decided during build, pending owner review.
