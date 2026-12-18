@@ -258,4 +258,17 @@ describe('rate limits (AC 34)', function () {
         $response->assertJsonPath('id', 1)->assertHeader('Retry-After');
         expect($response->json('error.data.retry_after'))->toBe((int) $response->headers->get('Retry-After'))->toBeGreaterThan(0);
     });
+
+    it('counts a platform by the profile in the call\'s meta, across IPs', function () {
+        config(['barker.limits.per_minute' => 1]);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.1']);
+        mcpCall('search_catalog', ['query' => 'boots'])->assertOk();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.2']);
+        expectMcpError(mcpCall('search_catalog', ['query' => 'boots']), -32000, 'rate_limited', 429);
+
+        $other = mcpRequest('tools/call', ['name' => 'search_catalog', 'arguments' => mcpArguments('search_catalog', ['query' => 'boots'], 'https://other.example/.well-known/ucp')]);
+        expect($other->getStatusCode())->not->toBe(429);
+    });
 });

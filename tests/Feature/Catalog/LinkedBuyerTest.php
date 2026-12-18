@@ -82,3 +82,15 @@ it('gates an operation listed in identity_linking.scopes before reading the cata
 
     $scoped->assertStatus(403)->assertJsonPath('messages.0.code', 'insufficient_scope');
 });
+
+it('resolves the buyer once per request', function (string $path, array $body) {
+    $buyers = fakeBuyer();
+
+    catalogPost($path, $body, ['Authorization' => 'Bearer '.issueTestToken([UcpScope::CatalogSearch->value, UcpScope::CatalogLookup->value], testUser())])->assertOk();
+
+    expect($buyers->calls)->toBe(1);
+})->with([
+    'search' => ['catalog/search', ['query' => 'boots']],
+    'lookup' => ['catalog/lookup', ['ids' => ['boots']]],
+    'product' => ['catalog/product', ['id' => 'boots']],
+]);

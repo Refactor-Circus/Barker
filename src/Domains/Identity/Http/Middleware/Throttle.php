@@ -17,7 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * `barker.throttle`: `limits.per_minute` requests (default 120) per
  * principal, keyed on the first of: the token's OAuth client, its user,
- * the `UCP-Agent` profile host, the client IP. Put it after
+ * the platform profile host (the `UCP-Agent` header on REST, a JSON-RPC
+ * call's `params.arguments.meta["ucp-agent"].profile` on MCP), the client
+ * IP. Put it after
  * `barker.identity`, which supplies the first two.
  *
  * Every response carries the IETF fields
@@ -93,15 +95,16 @@ final class Throttle
     }
 
     /**
-     * The host of `UCP-Agent: profile="..."`, read leniently: a malformed
-     * header counts against the IP instead.
+     * The host of `UCP-Agent: profile="..."`, else of the JSON-RPC call's
+     * `meta["ucp-agent"].profile`, read leniently: a malformed one counts
+     * against the IP instead.
      */
     private function profileHost(Request $request): ?string
     {
         $header = $request->headers->get('UCP-Agent');
 
         if (! is_string($header) || $header === '') {
-            return null;
+            return $this->callProfileHost($request);
         }
 
         try {
@@ -114,7 +117,26 @@ final class Throttle
             return null;
         }
 
-        $host = parse_url($profile->value, PHP_URL_HOST);
+        return $this->host($profile->value);
+    }
+
+    /**
+     * The host of an MCP `tools/call`'s `meta["ucp-agent"].profile`.
+     */
+    private function callProfileHost(Request $request): ?string
+    {
+        if (! $request->isJson()) {
+            return null;
+        }
+
+        $profile = $request->json('params.arguments.meta.ucp-agent.profile');
+
+        return is_string($profile) ? $this->host($profile) : null;
+    }
+
+    private function host(string $uri): ?string
+    {
+        $host = parse_url($uri, PHP_URL_HOST);
 
         return is_string($host) && $host !== '' ? strtolower($host) : null;
     }

@@ -57,6 +57,11 @@ final class ToolSchemas
     private const array DROPPED = ['$id', '$schema', '$defs'];
 
     /**
+     * The UCP error envelope, relative to a service document.
+     */
+    private const string ERROR_RESPONSE = '../../schemas/common/types/error_response.json';
+
+    /**
      * Built schemas, by root and operation.
      *
      * @var array<string, array{input: array<string, mixed>, output: array<string, mixed>}>
@@ -198,6 +203,11 @@ final class ToolSchemas
 
         $result = $method->result ?? null;
         $schema = $result instanceof stdClass ? ($result->schema ?? new stdClass) : new stdClass;
+
+        if (! $this->admitsErrorEnvelope($schema, $path)) {
+            $schema = (object) ['anyOf' => [$schema, (object) ['$ref' => self::ERROR_RESPONSE]]];
+        }
+
         $this->findRecursion($schema, $path, []);
         $output = $this->resolve($schema, $path);
         $output = $output instanceof stdClass ? get_object_vars($output) : ['allOf' => [$output]];
@@ -209,6 +219,36 @@ final class ToolSchemas
         $output = [...$output, ...$this->definitionsMember()];
 
         return self::$built[$key] = ['input' => $input, 'output' => $output];
+    }
+
+    /**
+     * Whether the OpenRPC result already offers the error envelope as one
+     * of its `oneOf`/`anyOf` branches (`get_product` does; search and
+     * lookup do not).
+     */
+    private function admitsErrorEnvelope(mixed $schema, string $path): bool
+    {
+        if (! $schema instanceof stdClass) {
+            return false;
+        }
+
+        $ref = $schema->{'$ref'} ?? null;
+
+        if (is_string($ref) && str_starts_with($ref, '#/')) {
+            [$target, $pointer] = $this->locate($ref, $path);
+
+            return $this->admitsErrorEnvelope($this->pointer($this->load($target), $pointer, $ref), $target);
+        }
+
+        foreach (['oneOf', 'anyOf'] as $keyword) {
+            foreach (is_array($schema->{$keyword} ?? null) ? $schema->{$keyword} : [] as $branch) {
+                if ($branch instanceof stdClass && is_string($branch->{'$ref'} ?? null) && str_ends_with($branch->{'$ref'}, 'common/types/error_response.json')) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function begin(): void

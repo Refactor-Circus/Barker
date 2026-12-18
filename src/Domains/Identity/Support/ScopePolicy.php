@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Barker\Domains\Identity\Support;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ use RefactorCircus\Barker\Domains\Identity\Data\Buyer;
 use RefactorCircus\Barker\Domains\Identity\Data\Identity;
 use RefactorCircus\Barker\Exceptions\InvalidConfigurationException;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
+use WeakMap;
 
 /**
  * What a token earns on one operation, per its scope (a `UcpScope` value):
@@ -30,6 +32,9 @@ use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
  *
  * `gatedScopes()` is the same list the profile advertises as the
  * identity-linking capability's `config.scopes`.
+ *
+ * Bound scoped: the `BuyerResolver` answer for a user is kept for the
+ * request, so the controller and the catalog pipeline resolve it once.
  */
 final class ScopePolicy
 {
@@ -39,12 +44,21 @@ final class ScopePolicy
 
     public const string NONE = 'none';
 
+    /**
+     * The `BuyerResolver` answer per user, for this request.
+     *
+     * @var WeakMap<Authenticatable, Buyer|null>
+     */
+    private WeakMap $buyersByUser;
+
     public function __construct(
         private readonly Repository $config,
         private readonly BearerChallenge $challenge,
         private readonly BuyerResolver $buyers,
         private readonly Container $container,
-    ) {}
+    ) {
+        $this->buyersByUser = new WeakMap;
+    }
 
     /**
      * The scopes that gate their operations (`identity_linking.scopes`).
@@ -133,7 +147,13 @@ final class ScopePolicy
             return null;
         }
 
-        return $this->buyers->resolve($identity->user);
+        $user = $identity->user;
+
+        if (! $this->buyersByUser->offsetExists($user)) {
+            $this->buyersByUser[$user] = $this->buyers->resolve($user);
+        }
+
+        return $this->buyersByUser[$user];
     }
 
     /**

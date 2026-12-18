@@ -130,3 +130,20 @@ it('publishes a recursive schema once under $defs', function () {
 it('names a missing release copy', function () {
     expect(fn (): ToolSchemas => new ToolSchemas('/nowhere'))->toThrow(LogicException::class, '/nowhere');
 });
+
+it('admits the UCP error envelope in every output schema', function (string $tool) {
+    $error = ['ucp' => ['version' => Protocol::VERSION, 'status' => 'error'], 'messages' => [['type' => 'error', 'code' => 'capabilities_incompatible', 'content' => 'No.', 'severity' => 'unrecoverable']]];
+    $output = mcpTools()[$tool]['outputSchema'];
+
+    expect(ucpSchemaErrors(ucpJson($error), ucpJson($output)))->toBe([])
+        ->and(ucpSchemaErrors(ucpJson(['ucp' => ['version' => Protocol::VERSION, 'status' => 'error']]), ucpJson($output)))->not->toBe([]);
+})->with(['search_catalog', 'lookup_catalog', 'get_product', 'search_locations', 'lookup_locations']);
+
+it('validates a capabilities_incompatible result against its tool\'s output schema', function (string $tool) {
+    fakePlatform(['dev.ucp.shopping.catalog.lookup' => [['version' => Protocol::VERSION]], 'dev.ucp.common.location.lookup' => [['version' => Protocol::VERSION]]]);
+
+    $response = mcpRequest('tools/call', ['name' => $tool, 'arguments' => mcpArguments($tool, ['query' => 'boots'])]);
+
+    expect($response->json('result.structuredContent.messages.0.code'))->toBe('capabilities_incompatible')
+        ->and(ucpSchemaErrors(json_decode((string) $response->getContent(), false)->result->structuredContent, ucpJson(mcpTools()[$tool]['outputSchema'])))->toBe([]);
+})->with(['search_catalog', 'search_locations']);
