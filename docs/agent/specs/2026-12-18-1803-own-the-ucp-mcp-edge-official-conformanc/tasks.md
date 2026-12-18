@@ -23,15 +23,15 @@ depends on: 1
 files: bin/conformance, composer.json, testbench.yaml, workbench/**, .github/workflows/conformance.yml, README.md, CHANGELOG.md
 criteria: 12, 13
 
-- [ ] 3.1 Workbench conformance bindings (catalog, prices, agent profile fetcher) with a smoke test
-- [ ] 3.2 bin/conformance + composer conformance + optional CI job; README
-- [ ] 3.3 Run the suite; fix Barker failures; record exact results in build.md
-- [ ] 3.4 Run composer test:unit; all green
+- [x] 3.1 Workbench conformance bindings (catalog, prices, agent profile fetcher) with a smoke test
+- [x] 3.2 bin/conformance + composer conformance + optional CI job; README
+- [x] 3.3 Run the suite; fix Barker failures; record exact results in build.md
+- [x] 3.4 Run composer test:unit; all green
 
 ## Group 4: Docs and gate
 depends on: 1, 2, 3
 files: README.md, CHANGELOG.md, resources/boost/**, docs/agent/standards-feedback.md
 criteria: 11, 17
 
-- [ ] 4.1 README "MCP edge", known gaps, config; CHANGELOG; Boost skill; standards feedback rows
-- [ ] 4.2 Run composer test and ringside check; all green
+- [x] 4.1 README "MCP edge", known gaps, config; CHANGELOG; Boost skill; standards feedback rows
+- [x] 4.2 Run composer test and ringside check; all green
