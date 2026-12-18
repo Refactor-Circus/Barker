@@ -171,7 +171,7 @@ Items that `CatalogVisibility::visible()` refuses are dropped silently, in every
 
 ## MCP
 
-`BarkerServer` (Keystone's `Mcp\Server`) is served over Streamable HTTP at `barker.mcp.web.route` (`ucp/mcp`) with `barker.mcp.web.middleware`, default `['barker.http:mcp', 'barker.mcp-status', 'barker.identity', 'barker.throttle']`. Like the REST routes it is public by design. The local (stdio) server, `php artisan mcp:start barker`, is off by default (`barker.mcp.local.enabled`).
+The UCP MCP binding is served over Streamable HTTP at `barker.mcp.web.route` (`ucp/mcp`), a route Barker registers itself (named `barker.mcp`), with `barker.mcp.web.middleware`, default `['barker.http:mcp', 'barker.identity', 'barker.throttle']`. Like the REST routes it is public by design. `GET` and `DELETE` on the route answer `405` with `Allow: POST`: there is no server-initiated stream and no session. There is no stdio transport. A request with a browser `Origin` other than `app.url`'s, a loopback host or one listed in `barker.mcp.web.allowed_origins` (`*` allows any) answers 403 (DNS-rebinding guard); requests without `Origin` always pass.
 
 The tools are named as the protocol names them, in this order, each listed only while its surface is enabled: `search_catalog`, `lookup_catalog`, `get_product`, `search_locations`, `lookup_locations`. Their arguments are the OpenRPC `params`:
 
@@ -185,13 +185,30 @@ The tools are named as the protocol names them, in this order, each listed only 
 }
 ```
 
-Location tools take `location` instead of `catalog`. Each tool's `inputSchema` and `outputSchema` are built from the bundled release schemas.
+Location tools take `location` instead of `catalog`. Each tool's `inputSchema` is the OpenRPC `params` and its `outputSchema` the OpenRPC `result`, built from the bundled release documents with every `$ref` resolved. Where the release's result does not admit the UCP error envelope (`search_catalog`, `lookup_catalog`, `search_locations`, `lookup_locations`), the `outputSchema` is `anyOf` the result and `error_response`, so a client validating `structuredContent` accepts a `capabilities_incompatible` or `not_found` result.
 
-`CallUcpTool` replaces `tools/call` on `BarkerServer`. It negotiates from `meta`, validates the input with the same Data rules as REST, and runs the same action:
+A `tools/call` negotiates from `meta`, validates the input with the same Data rules as REST, and runs the same action:
 
 - a result carries the REST body as `structuredContent` and as `content[0].text`;
 - business outcomes (`not_found`, `capabilities_incompatible`, unpriced items) are results;
-- protocol failures are JSON-RPC errors whose `error.data` is `{code, content, continue_url?, retry_after?}`, and `barker.mcp-status` sets the matching HTTP status (400, 401, 403, 422, 424, 429, 503). Invalid arguments are -32602 with one `data.messages` entry per field, at the same RFC 9535 paths as REST.
+- protocol failures are JSON-RPC errors whose `error.data` is `{code, content, continue_url?, retry_after?}`, answered with the matching HTTP status (400, 401, 403, 422, 424, 429, 503) and headers (`WWW-Authenticate`, `Retry-After`). Invalid arguments are -32602 with one `data.messages` entry per field, at the same RFC 9535 paths as REST. Failures of `barker.identity` and `barker.throttle` are the same JSON-RPC errors, with the request's id.
+
+Every answer echoes `Request-Id`. A `tools/call` of an operation listed in `barker.signatures.responses` is signed like its REST answer (`Content-Digest`, `Signature-Input`, `Signature`).
+
+### MCP edge
+
+laravel/mcp is a dependency Barker does not control, so the UCP endpoint uses only its stable public contracts:
+
+| laravel/mcp | Barker |
+| --- | --- |
+| subclassing `Laravel\Mcp\Server` | `Mcp\Adapter\BarkerServer`, which extends it directly (never Keystone's `Mcp\Server`, so Keystone `McpHooks` never add tools or instructions to the protocol surface) |
+| `Server::addMethod()` and `Server\Contracts\Method` | `tools/list` is `ListUcpTools` (the UCP tools' definitions), `tools/call` is `CallUcpTool`; `initialize`, `server/discover` and `ping` stay laravel/mcp's |
+| `Server\Contracts\Transport` | `UcpHttpTransport`: one HTTP request, the UCP status and headers, `Request-Id`, response signing; 202 for a notification |
+| `JsonRpcRequest`, `JsonRpcResponse`, `JsonRpcException`, `ServerContext` | the methods' input and output |
+
+Barker registers the route with the Laravel router (not `Mcp::web()`), so none of laravel/mcp's route middleware attaches, and the package's Keystone definition names no MCP server. The UCP operations (`Mcp\Tools\*`) are plain Barker classes over the same actions as REST. Every `Laravel\Mcp` import lives in `src/Mcp/Adapter/`, which an architecture test enforces.
+
+`tests/Feature/Mcp/LaravelMcpCanaryTest.php` pins exactly the laravel/mcp behaviour relied on: `addMethod()` replacing a built-in method, the `Transport` and `Method` signatures, `JsonRpcException` serialisation, `initialize` and `server/discover` answered with Barker's name, version and instructions, and no reply to a notification. A laravel/mcp release that changes one fails there first; the wire-level tests in `tests/Feature/Mcp` and `tests/Conformance` stay the safety net.
 
 ## Identity linking and personalisation
 
@@ -448,7 +465,7 @@ $this->app->tag([LeadTimeExtension::class], ProductExtension::TAG);
 
 ## Rate limits and errors
 
-`barker.throttle` allows `barker.limits.per_minute` (120) requests a minute per principal (the token's client, else its user), else per `UCP-Agent` profile host, else per IP. Responses carry `RateLimit-Policy: "barker";q={limit};w=60` and `RateLimit: "barker";r={remaining};t={reset}`. Past the limit the answer is 429 `rate_limited` with `Retry-After`; over MCP, -32000 with `data.retry_after` and HTTP 429.
+`barker.throttle` allows `barker.limits.per_minute` (120) requests a minute per principal (the token's client, else its user), else per platform profile host (the `UCP-Agent` header, or an MCP call's `meta["ucp-agent"].profile`), else per IP. Responses carry `RateLimit-Policy: "barker";q={limit};w=60` and `RateLimit: "barker";r={remaining};t={reset}`. Past the limit the answer is 429 `rate_limited` with `Retry-After`; over MCP, -32000 with `data.retry_after` and HTTP 429.
 
 Every non-2xx REST body, and every 200 error result, is the UCP error envelope (`error_response.json`):
 
@@ -468,23 +485,24 @@ The release's schemas and service documents are vendored, unmodified, at `tests/
 
 The RFC 9421, RFC 9530, RFC 8941 and RFC 7638 implementations are tested against the RFC examples.
 
-The official UCP Python conformance suite has **not** been run against Barker yet (see [Known gaps](#known-gaps)).
+### Official suite
+
+`bin/conformance` (or `composer conformance`) runs the official [UCP conformance suite](https://github.com/Universal-Commerce-Protocol/conformance) against the workbench. It clones the suite and its [Python SDK](https://github.com/Universal-Commerce-Protocol/python-sdk) (tag `v2026-08-25`) at pinned commits into `build/conformance/`, syncs them with [uv](https://docs.astral.sh/uv/) there (nothing is installed globally), serves the workbench with `testbench serve` in the `conformance` environment, and runs two passes:
+
+1. `core`, `shopping/catalog` and `common/identity_linking` against the catalog in `workbench/conformance/catalog.json`;
+2. `common/identity_linking` again with catalog lookup gated behind a buyer's token (`conformance-gated`), so the gated-operation challenge runs.
+
+It needs `php`, `git`, `uv` and network access (to clone, to sync, and for the suite's check that every `spec`/`schema` URL in the profile resolves on ucp.dev). The workbench reads the suite's mock agent profile from its local server (`https://conformance-agent.test/...` is mapped to `http://127.0.0.1:8285`), because Barker accepts only https profiles on public addresses. Logs land in `build/conformance/results/`. It is not part of `composer test`; the `conformance` GitHub workflow runs it on demand.
+
+The suite exercises the REST binding only (checkout, cart and order tests skip: Barker does not advertise them). Result at the pinned commits: 24 run, 20 passed, 4 skipped, 0 failed in the first pass; 4 run, 4 passed in the gated pass. The skips are the `unit_price` checks (Barker emits no display `unit_price`) and a checkout-only check.
 
 ## Known gaps
 
-- **MCP workarounds for laravel/mcp v1.4.** They may break on a laravel/mcp minor release, and should be raised upstream:
-  - a tool handler cannot raise a JSON-RPC error with a custom code or `data`, so `CallUcpTool` replaces `tools/call` on `BarkerServer`;
-  - laravel/mcp maps every JSON-RPC error to HTTP 400, so the `barker.mcp-status` middleware rewrites the status UCP requires;
-  - laravel/mcp's `AddWwwAuthenticateHeader` middleware is removed from the MCP route, because it overwrote Barker's `realm`/`error` challenge;
-  - Keystone's `McpHooks` are bypassed on `BarkerServer`, so tools and instructions other packages add to every server do not reach the public protocol endpoint.
 - **Identity binding.** Neither Guardian nor Passport stores a platform profile URI on an OAuth client yet, so the default `barker.identity.binding.mode` is `registered`, which allows clients not listed in `barker.identity.binding.clients`. Use `strict` once every client is mapped.
-- **Official conformance suite.** The UCP Python conformance suite has not been run; it needs a booted HTTPS app with fixture data. **v0.1.0 must not be tagged without it.**
+- **Official conformance suite coverage.** It runs (see [Official suite](#official-suite)) but covers REST only; the MCP binding is covered by Barker's own wire tests. Catalog `unit_price` (a display comparator) is not emitted.
 - **Not served:** the A2A and embedded transports, and Web Bot Auth signatures (`web-bot-auth`-tagged signatures are skipped).
-- **MCP output schemas.** The release's OpenRPC result schemas for `search_catalog`, `lookup_catalog`, `search_locations` and `lookup_locations` do not admit the error envelope, so a strict MCP client may reject a `capabilities_incompatible` result. Only `get_product` admits it.
-- **MCP rate-limit key.** `barker.throttle` runs as route middleware, before the JSON-RPC body is read, so it keys MCP calls by principal and then IP, never by the platform's profile host.
 - **Polycart quantity prices.** Polycart's price resolver takes no quantity, so `PolycartPriceProvider::quantityPrices()` returns the same unit price at every quantity.
 - **Guardian release.** Barker uses Guardian's OAuth authorization and resource server, which is on an unmerged Guardian branch. `composer.json` requires `refactor-circus/guardian: ^3.2`, which cannot be installed until that Guardian release is merged and tagged.
-- `BuyerResolver` runs twice on a REST catalog request (once in the action, once for `Cache-Control`).
 
 ## Roadmap
 

@@ -2,7 +2,7 @@
 
 ## [Unreleased (v0.1.0)](https://github.com/refactor-circus/barker/commits/main)
 
-First release: the business side of the Universal Commerce Protocol `2026-08-25` for Laravel, over REST and MCP. Not to be tagged until the official UCP conformance suite has run (see README, "Known gaps"), and until Guardian `^3.2` is released.
+First release: the business side of the Universal Commerce Protocol `2026-08-25` for Laravel, over REST and MCP. Not to be tagged until Guardian `^3.2` is released. The official UCP conformance suite runs against the workbench (`composer conformance`): 0 failures at the pinned suite commit.
 
 ### Added
 
@@ -14,8 +14,8 @@ First release: the business side of the Universal Commerce Protocol `2026-08-25`
 - **Catalog:** `search_catalog`, `lookup_catalog` and `get_product` with read-ahead search, signed cursors, option selection and relaxation, visibility, category and price filters, public and account prices, and fail-closed pricing (`resolve_pricing` actions, 503 `pricing_unavailable`, `availability_unavailable`, `catalog_unavailable`).
 - **Extensions:** the `pricing`, `quantity_pricing`, `inventory` and `configuration` vendor extensions under the reverse-domain `barker.extensions.namespace`, and host `ProductExtension`s tagged `barker.product_extension`.
 - **Locations:** `search_locations` and `lookup_locations` over a `LocationSource` (`ConfigLocationSource` by default), with text, distance, opening-hours, amenity, item and serves criteria.
-- **REST and MCP bindings:** the REST routes under `barker.routes.prefix` with the `barker.http`, `barker.identity`, `barker.throttle` and `barker.negotiate` middleware, and `BarkerServer` with the five protocol-named tools at `barker.mcp.web.route`, its schemas built from the bundled release documents.
-- **Errors and limits:** the UCP error envelope on every protocol failure, the protocol's JSON-RPC codes with matching HTTP statuses over MCP (`barker.mcp-status`), and `barker.throttle` with `RateLimit-Policy` and `RateLimit` fields.
+- **REST and MCP bindings:** the REST routes under `barker.routes.prefix` with the `barker.http`, `barker.identity`, `barker.throttle` and `barker.negotiate` middleware, and the MCP endpoint at `barker.mcp.web.route` (Barker's own route, `GET`/`DELETE` 405, an `Origin` guard with `barker.mcp.web.allowed_origins`) with the five protocol-named tools, their schemas built from the bundled release documents (search and lookup `outputSchema`s also admit the error envelope). The MCP edge depends on laravel/mcp's public contracts only (`Server`, `addMethod()`/`Method`, `Transport`, the JSON-RPC types), confined to `Mcp\Adapter` and pinned by canary tests; MCP answers of operations in `barker.signatures.responses` are signed.
+- **Errors and limits:** the UCP error envelope on every protocol failure, the protocol's JSON-RPC codes with matching HTTP statuses over MCP, and `barker.throttle` (keyed by token client, user, platform profile host on REST and MCP, then IP) with `RateLimit-Policy` and `RateLimit` fields.
 - **Contracts and adapters:** contracts for the catalog, visibility, prices, availability, options, locations, buyers, identity, binding, profile fetching, keys and signing, each with a default the host can replace, and adapters for Showroom, Polycart, Roster and Guardian behind `barker.{showroom,polycart,roster,guardian}.enabled`.
 - `Money` (integer minor units, ISO 4217 exponents), `Protocol::VERSION`, and the `Barker` helpers `corsPaths()`, `scopes()`, `protectedResources()` and `extensionNamespace()`.
-- Conformance tests validating every response on both transports against the vendored UCP schemas, and a REST route check against the release's OpenAPI documents.
+- Conformance tests validating every response on both transports against the vendored UCP schemas, a REST route check against the release's OpenAPI documents, and `bin/conformance` (`composer conformance`, a manual CI workflow) running the official UCP suite against the workbench.

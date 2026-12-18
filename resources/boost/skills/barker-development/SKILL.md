@@ -32,7 +32,7 @@ php artisan barker:keys:generate        # prints a private key PEM and its kid; 
 - Store the PEM as a secret (`BARKER_SIGNING_KEY` or `BARKER_SIGNING_KEY_PATH`, with `BARKER_SIGNING_KEY_CREATED_AT`). At most one key may be `active`. Run `php artisan barker:keys:check` on a schedule; it exits 1 once the active key is older than `barker.signing.rotation_days` (90).
 - Set `BARKER_EXTENSIONS_NAMESPACE` to the shop's reverse domain (`com.example.shop`), or let Barker derive it from `app.url`.
 - Open `app(\RefactorCircus\Barker\Barker::class)->corsPaths()` in the CORS config (an instance method; there is no facade).
-- The surface is public by design. Do not add `auth:api` to `barker.routes.middleware` or `barker.mcp.web.middleware`; keep `barker.http`, `barker.identity`, `barker.throttle` and `barker.negotiate` (REST) and `barker.http:mcp`, `barker.mcp-status`, `barker.identity`, `barker.throttle` (MCP).
+- The surface is public by design. Do not add `auth:api` to `barker.routes.middleware` or `barker.mcp.web.middleware`; keep `barker.http`, `barker.identity`, `barker.throttle` and `barker.negotiate` (REST) and `barker.http:mcp`, `barker.identity`, `barker.throttle` (MCP).
 
 ### 2. Bind the contracts
 
@@ -69,7 +69,7 @@ Every contract has a default bound with `*If`, so the host's binding wins. Bind 
 
 ### 5. Know the negotiation errors
 
-Every non-2xx REST body is the UCP error envelope `{ucp: {version, status: "error"}, messages: [{type: "error", code, content, severity, path?}], continue_url?}`. MCP protocol failures are JSON-RPC errors with `data: {code, content, continue_url?, retry_after?}`, and `barker.mcp-status` sets the HTTP status.
+Every non-2xx REST body is the UCP error envelope `{ucp: {version, status: "error"}, messages: [{type: "error", code, content, severity, path?}], continue_url?}`. MCP protocol failures are JSON-RPC errors with `data: {code, content, continue_url?, retry_after?}`, answered with the matching HTTP status by Barker's own MCP transport. Barker serves the MCP route itself through laravel/mcp's public contracts only; every `Laravel\Mcp` import lives in `src/Mcp/Adapter/`, and the UCP tools are plain Barker classes (no laravel/mcp `Tool`).
 
 | Code | REST | MCP | Cause |
 | --- | --- | --- | --- |
