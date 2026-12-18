@@ -23,7 +23,8 @@
     ],
     "require": {
         "php": "^8.5",
-        "brick/math": "^0.12 || ^0.13 || ^0.14 || ^1.0",
+        "ext-openssl": "*",
+        "brick/math": "^1.0",
         "laravel/framework": "^13.46",
         "laravel/mcp": "^1.3",
         "laravel/passport": "^13.12",
@@ -47,6 +48,9 @@
         "refactor-circus/cortex": "^3.0",
         "refactor-circus/ringside": "dev-main",
         "refactor-circus/standards": "dev-main"
+    },
+    "suggest": {
+        "ext-sodium": "Publish and verify Ed25519 (EdDSA) signing keys"
     },
     "autoload": {
         "psr-4": {

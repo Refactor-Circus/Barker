@@ -4,17 +4,60 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Barker;
 
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
-use RefactorCircus\Barker\Console\Commands\BarkerCommand;
+use RefactorCircus\Barker\Domains\Agent\AgentServiceProvider;
+use RefactorCircus\Barker\Domains\Catalog\CatalogServiceProvider;
+use RefactorCircus\Barker\Domains\Discovery\DiscoveryServiceProvider;
+use RefactorCircus\Barker\Domains\Identity\IdentityServiceProvider;
+use RefactorCircus\Barker\Domains\Location\LocationServiceProvider;
+use RefactorCircus\Barker\Domains\Signing\SigningServiceProvider;
+use RefactorCircus\Barker\Http\Middleware\ProtocolHttp;
+use RefactorCircus\Barker\Support\ConfigValidator;
+use RefactorCircus\Keystone\Packages\Package;
+use RefactorCircus\Keystone\Support\PackageServiceProvider;
 
-class BarkerServiceProvider extends ServiceProvider
+class BarkerServiceProvider extends PackageServiceProvider
 {
+    /**
+     * The domain providers, one per domain, in dependency order.
+     *
+     * @var list<class-string<ServiceProvider>>
+     */
+    public const array DOMAINS = [
+        SigningServiceProvider::class,
+        IdentityServiceProvider::class,
+        AgentServiceProvider::class,
+        DiscoveryServiceProvider::class,
+        CatalogServiceProvider::class,
+        LocationServiceProvider::class,
+    ];
+
+    /**
+     * Barker serves a public protocol surface: it has no policies or
+     * abilities, so Keystone's authorization switch does not apply.
+     */
+    protected function definition(): Package
+    {
+        return Package::make('barker', __NAMESPACE__)
+            ->label('Barker')
+            // TODO(group 8): ->server(BarkerServer::class) once src/Mcp/BarkerServer.php exists.
+            ->authorization(false);
+    }
+
     /**
      * Register any application services.
      */
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/barker.php', 'barker');
+
+        $this->registerPackage();
+
+        foreach (self::DOMAINS as $domain) {
+            $this->app->register($domain);
+        }
 
         $this->app->singleton(Barker::class);
     }
@@ -24,9 +67,11 @@ class BarkerServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->loadRoutesFrom(__DIR__.'/../routes/barker.php');
+        $this->validateConfig();
 
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'barker');
+
+        $this->app->make(Router::class)->aliasMiddleware('barker.http', ProtocolHttp::class);
 
         if (! $this->app->runningInConsole()) {
             return;
@@ -39,9 +84,17 @@ class BarkerServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../lang' => $this->app->langPath('vendor/barker'),
         ], ['barker', 'barker-lang']);
+    }
 
-        $this->commands([
-            BarkerCommand::class,
-        ]);
+    /**
+     * Fail fast on a config Barker cannot serve a conformant surface with.
+     */
+    private function validateConfig(): void
+    {
+        (new ConfigValidator(
+            $this->app->make(Repository::class),
+            $this->app->make(Barker::class),
+            $this->app->environment('production'),
+        ))->validate();
     }
 }
