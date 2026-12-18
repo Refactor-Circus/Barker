@@ -15,9 +15,9 @@ depends on: none
 files: composer.json, src/BarkerServiceProvider.php, src/Barker.php (replace scaffold), src/Protocol.php, src/Exceptions/*, src/Data/{Money,Message,Messages,Envelope}.php, src/Support/{StructuredFields,JsonPath,Base64Url,IsoCurrencies,Ip}.php, src/Http/Middleware/ProtocolHttp.php, src/Domains/{Discovery,Signing,Agent,Identity,Catalog,Location}/{Domain}ServiceProvider.php (empty stubs), config/barker.php (replace scaffold), lang/en/http.php, tests/{Pest,TestCase,ArchTest}.php, tests/Support/{Schema,Http}.php, tests/Unit/{Money,StructuredFields,JsonPath,Ip}Test.php, tests/Feature/{ServiceProvider,Config,ProtocolHttp}Test.php; delete the scaffold's src/Console/Commands/BarkerCommand.php, routes/barker.php, config scaffold keys and tests/*/ExampleTest.php
 criteria: 1, 2, 3, 4, 5, 6, 7, 8, 66 (helper only)
 
-- [ ] 1.1 Write tests: Money, StructuredFields (the RFC 8941 examples), JsonPath, Ip CIDR, the ProtocolHttp envelope / Request-Id / 415 / 400 validation / 500 with no leak, config banners and boot failures, the provider's aliases and tags, and the single version literal (arch).
-- [ ] 1.2 Implement the files above. `tests/Support/Schema.php` provides `ucpSchema(string $ref): Opis\JsonSchema\…` and `expect()->toMatchUcpSchema('shopping/catalog_search.json#/$defs/search_response')`, with offline `$ref` resolution (prefix map `https://ucp.dev/schemas/` → `tests/Fixtures/ucp/2026-08-25/schemas/`). The TestCase registers Passport, Mcp, Keen, Roster, Guardian and Barker, with Passport keys in memory and SQLite.
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests: Money, StructuredFields (the RFC 8941 examples), JsonPath, Ip CIDR, the ProtocolHttp envelope / Request-Id / 415 / 400 validation / 500 with no leak, config banners and boot failures, the provider's aliases and tags, and the single version literal (arch).
+- [x] 1.2 Implement the files above. `tests/Support/Schema.php` provides `ucpSchema(string $ref): Opis\JsonSchema\…` and `expect()->toMatchUcpSchema('shopping/catalog_search.json#/$defs/search_response')`, with offline `$ref` resolution (prefix map `https://ucp.dev/schemas/` → `tests/Fixtures/ucp/2026-08-25/schemas/`). The TestCase registers Passport, Mcp, Keen, Roster, Guardian and Barker, with Passport keys in memory and SQLite.
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: Signing
 depends on: 1
