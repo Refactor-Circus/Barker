@@ -96,6 +96,6 @@ depends on: 8, 9
 files: tests/Conformance/*, tests/ArchTest.php, README.md, CHANGELOG.md, resources/boost/skills/barker-development/SKILL.md, docs/agent/standards-feedback.md, AGENTS.md
 criteria: 1, 65, 66, 67, 68, 69, 70
 
-- [ ] 10.1 Write the conformance tests (every operation and transport against the schemas, the OpenAPI route match) and the arch rules.
-- [ ] 10.2 Write the README, the skill, the CHANGELOG and the standards-feedback rows.
-- [ ] 10.3 Run composer test; all green
+- [x] 10.1 Write the conformance tests (every operation and transport against the schemas, the OpenAPI route match) and the arch rules.
+- [x] 10.2 Write the README, the skill, the CHANGELOG and the standards-feedback rows.
+- [x] 10.3 Run composer test; all green

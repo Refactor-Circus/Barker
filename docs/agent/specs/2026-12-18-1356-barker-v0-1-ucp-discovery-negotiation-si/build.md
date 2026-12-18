@@ -96,3 +96,16 @@ Built in parallel; lead gate after both: 1078 tests (1077 passed, 1 skipped), PH
 
 - Strict MCP clients may reject `capabilities_incompatible` or other error-envelope results for search/lookup: the OpenRPC result schema for those methods does not admit `error_response` (only get_product does). Spec-level inconsistency; README Known gaps.
 - `barker.throttle` keys MCP calls by principal then IP, not by the platform profile host (which is in the JSON-RPC body). README Known gaps; candidate for v0.1.x.
+
+## Group 10 (conformance, arch, docs)
+
+Lead gate: 1112 tests (1111 passed, 1 skipped), PHPStan 0, Pint pass, type coverage 100%.
+
+Decisions (decided during build, pending owner review):
+- AC 65 rule expressed as built: domain providers may reference the integrations that implement their own contracts (Identity: Guardian, Roster; Catalog: Showroom, Polycart); no other Domains code, and nothing outside Domains/Integrations, uses Integrations.
+- Action arch rule: `handle()` takes a Keystone Data first when it takes input; `BuildProfileAction` has no input.
+- Host-name guard regex `/D365|Erp(?![a-z])/`, case-sensitive.
+- Reverse checks treat `_cart`, `_checkout`, `_order` operationIds as deferred; any other documented operation must be served.
+- `Barker::corsPaths()` is an instance method; README shows `app(Barker::class)->corsPaths()`.
+- README drops the scaffold's Contributing/Security/Credits/License sections so the AC 68 section list is exact; links kept in Changelog.
+- Host-side schema testing points at `resources/ucp/2026-08-25/schemas/` (tests/ is export-ignored).
