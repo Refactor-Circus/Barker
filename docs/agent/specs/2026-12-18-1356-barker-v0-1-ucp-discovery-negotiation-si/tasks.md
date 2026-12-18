@@ -60,18 +60,18 @@ depends on: 4, 5
 files: src/Domains/Catalog/**, lang/en/catalog.php, tests/Unit/Catalog/*, tests/Feature/Catalog/*, tests/Support/Catalog.php
 criteria: 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 33 (dataset, REST)
 
-- [ ] 6.1 Write tests: the REST feature suite over the fixture `FakeCatalog` (catalog source, price, availability and option sources in tests/Support/Catalog.php), each response validated with the UCP schema, plus Unit tests for Cursor, VariantSelector and the presenter.
-- [ ] 6.2 Implement the contracts, Data, actions, presenter, selector, cursor, extensions and controller, plus routes in the domain provider.
-- [ ] 6.3 Run composer test:unit; all green
+- [x] 6.1 Write tests: the REST feature suite over the fixture `FakeCatalog` (catalog source, price, availability and option sources in tests/Support/Catalog.php), each response validated with the UCP schema, plus Unit tests for Cursor, VariantSelector and the presenter.
+- [x] 6.2 Implement the contracts, Data, actions, presenter, selector, cursor, extensions and controller, plus routes in the domain provider.
+- [x] 6.3 Run composer test:unit; all green
 
 ## Group 7: Locations
 depends on: 4, 5
 files: src/Domains/Location/**, lang/en/location.php, tests/Unit/Location/*, tests/Feature/Location/*
 criteria: 53, 54, 55, 56
 
-- [ ] 7.1 Write tests: search (query, distance, serves, hours across timezones, overnight ranges and exceptions, amenities, items, unknown filters giving 400), lookup (`inputs`, not_found, batch_limit_applied), malformed config entries, and schema validation.
-- [ ] 7.2 Implement them.
-- [ ] 7.3 Run composer test:unit; all green
+- [x] 7.1 Write tests: search (query, distance, serves, hours across timezones, overnight ranges and exceptions, amenities, items, unknown filters giving 400), lookup (`inputs`, not_found, batch_limit_applied), malformed config entries, and schema validation.
+- [x] 7.2 Implement them.
+- [x] 7.3 Run composer test:unit; all green
 
 ## Group 8: MCP
 depends on: 6, 7
