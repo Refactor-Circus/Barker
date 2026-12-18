@@ -69,7 +69,7 @@ describe('input (AC 36)', function () {
     it('accepts a filter-only browse and ignores unknown fields', function () {
         fakeCatalog()->product('p1', categories: ['Shoes']);
 
-        catalogSearch(['filters' => ['categories' => ['Shoes']], 'mystery' => true, 'signals' => ['dev.ucp.buyer_ip' => '203.0.113.9']])
+        catalogSearch(['filters' => ['categories' => ['Shoes']], 'mystery' => true, 'signals' => ['dev.ucp.buyer_ip' => '203.0.113.9'], 'attribution' => ['source' => 'agent-test'], 'context' => ['currency' => 'USD']])
             ->assertOk()
             ->assertJsonPath('products.0.id', 'p1');
     });

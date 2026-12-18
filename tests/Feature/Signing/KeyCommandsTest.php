@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use RefactorCircus\Barker\Domains\Signing\Data\SigningKey;
 
 it('prints a new key, its kid and a config entry, and exits 0', function (string $type): void {
@@ -77,4 +78,17 @@ it('fails when more than one key is active', function (): void {
     $this->artisan('barker:keys:check')
         ->expectsOutputToContain('barker.signing.keys')
         ->assertExitCode(1);
+});
+
+it('writes no file: the key is printed only', function (): void {
+    $snapshot = fn (): array => collect([base_path(), storage_path(), config_path()])
+        ->flatMap(fn (string $dir): array => is_dir($dir) ? File::allFiles($dir) : [])
+        ->map(fn (SplFileInfo $file): string => $file->getPathname().'@'.$file->getMTime())
+        ->sort()->values()->all();
+
+    $before = $snapshot();
+
+    Artisan::call('barker:keys:generate');
+
+    expect($snapshot())->toBe($before);
 });
