@@ -111,7 +111,7 @@ it('builds from the package copy of the release, identical to the vendored one',
         ->and($files)->not->toBeEmpty();
 
     foreach ($files as $file) {
-        $relative = substr($file->getPathname(), strlen($root));
+        $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root)));
 
         expect(sha1_file($file->getPathname()))->toBe(sha1_file(UCP_FIXTURES.$relative), "The release copy of [{$relative}] differs from the vendored one.");
     }

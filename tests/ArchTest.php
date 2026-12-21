@@ -28,7 +28,7 @@ arch()->preset()->refactorCircus();
 arch('the protocol version literal appears only in Protocol')
     ->expect(fn (): array => array_values(array_filter(
         array_map(
-            fn (SplFileInfo $file): string => $file->getPathname(),
+            fn (SplFileInfo $file): string => str_replace('\\', '/', $file->getPathname()),
             [
                 ...iterator_to_array(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__).'/src', FilesystemIterator::SKIP_DOTS)), false),
                 ...iterator_to_array(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__).'/config', FilesystemIterator::SKIP_DOTS)), false),
@@ -51,7 +51,7 @@ function archPackageFiles(string ...$folders): array
     foreach ($folders as $folder) {
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__).'/'.$folder, FilesystemIterator::SKIP_DOTS)) as $file) {
             if ($file instanceof SplFileInfo && $file->isFile()) {
-                $files[] = $file->getPathname();
+                $files[] = str_replace('\\', '/', $file->getPathname());
             }
         }
     }
