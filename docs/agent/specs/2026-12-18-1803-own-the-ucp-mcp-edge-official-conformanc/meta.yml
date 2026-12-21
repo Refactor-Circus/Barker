@@ -1,0 +1,11 @@
+id: 2026-12-18-1803-own-the-ucp-mcp-edge-official-conformanc
+title: 'Own the UCP MCP edge, official conformance'
+status: done
+created: '2026-12-18 18:03'
+follows: 2026-12-18-1356-barker-v0-1-ucp-discovery-negotiation-si
+decisions_owner_review: pending   # D-E1 (owner brief); D-E2..D-E15 decided during build, pending owner review
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: d295e8d37ff0
+approved_by: delegated (owner brief 2026-12-18; spec review folded into the build)

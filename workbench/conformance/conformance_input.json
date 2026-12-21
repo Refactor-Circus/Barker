@@ -1,0 +1,17 @@
+{
+    "ucp_version": "2026-08-25",
+    "required_capabilities": [
+        "dev.ucp.shopping.catalog.search",
+        "dev.ucp.shopping.catalog.lookup"
+    ],
+    "currency": "USD",
+    "items": [
+        {"id": "var_lilies", "title": "White Lilies", "price": 4500}
+    ],
+    "out_of_stock_item": {"id": "var_out_of_stock", "title": "Out of stock"},
+    "non_existent_item": {"id": "prod_does_not_exist", "title": "Does not exist"},
+    "catalog": {
+        "search_query": "flower",
+        "max_lookup_ids": 10
+    }
+}

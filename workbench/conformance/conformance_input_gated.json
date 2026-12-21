@@ -1,0 +1,16 @@
+{
+    "ucp_version": "2026-08-25",
+    "required_capabilities": [
+        "dev.ucp.shopping.catalog.search",
+        "dev.ucp.shopping.catalog.lookup",
+        "dev.ucp.common.identity_linking"
+    ],
+    "currency": "USD",
+    "catalog": {
+        "search_query": "flower",
+        "max_lookup_ids": 10
+    },
+    "identity_linking": {
+        "request": {"path": "/catalog/lookup", "body": {"ids": ["prod_roses"]}}
+    }
+}

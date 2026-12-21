@@ -15,3 +15,6 @@ standards:
     -
       package: refactor-circus/standards
       strict: true
+build:
+  worktree:
+    setup: 'composer local:update'

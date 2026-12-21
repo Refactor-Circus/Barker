@@ -25,6 +25,12 @@
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
         </testsuite>
+        <testsuite name="Conformance">
+            <directory>tests/Conformance</directory>
+        </testsuite>
+        <testsuite name="Integrations">
+            <directory>tests/Integrations</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
