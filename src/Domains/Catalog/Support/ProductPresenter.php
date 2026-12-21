@@ -85,14 +85,21 @@ final readonly class ProductPresenter
             $product['media'] = array_map(fn (Media $media): array => $media->toArray(), $item->media);
         }
 
-        $options = $selection === null ? $this->options($item) : $selection->options;
+        $selected = null;
+
+        if ($selection === null) {
+            $options = $this->options($item);
+        } else {
+            $options = $selection->options;
+            $selected = $selection->selected;
+        }
 
         if ($options !== []) {
             $product['options'] = $options;
         }
 
-        if ($selection !== null && $options !== []) {
-            $product['selected'] = array_map(fn (SelectedOption $option): array => $option->toArray(), $selection->selected);
+        if ($selected !== null && $options !== []) {
+            $product['selected'] = array_map(fn (SelectedOption $option): array => $option->toArray(), $selected);
         }
 
         $product['variants'] = $presented;
