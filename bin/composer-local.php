@@ -74,7 +74,7 @@ foreach ($overrides as $name => $path) {
  * Runs git in $directory, returning its trimmed output or null on failure.
  */
 $git = static function (string $directory, string ...$arguments): ?string {
-    $command = 'git -C '.escapeshellarg($directory).' '.implode(' ', array_map('escapeshellarg', $arguments)).' 2>/dev/null';
+    $command = 'git -C '.escapeshellarg($directory).' '.implode(' ', array_map('escapeshellarg', $arguments)).' 2>'.(PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null');
 
     exec($command, $output, $code);
 
