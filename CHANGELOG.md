@@ -2,10 +2,6 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Barker/compare/v0.1.0...HEAD)
 
-### Changed
-
-- Development no longer uses Ringside, Ring Master or the shared `refactor-circus/standards` package: they are gone from `require-dev`, the Composer repositories and plugins, CI, `.gitignore` and the agent hooks, along with `ring-master.yml`. `AGENTS.md` keeps the workflow rules and points only at this package's own standards in `docs/agent/`.
-
 ## [v0.1.0](https://github.com/refactor-circus/barker/commits/main/compare/main...v0.1.0) - 2026-12-21
 
 Released as v0.1.0, the first release: the business side of the Universal Commerce Protocol `2026-08-25` for Laravel, over REST and MCP. Requires `refactor-circus/keystone`, `refactor-circus/guardian`, `refactor-circus/polycart`, `refactor-circus/roster` and `refactor-circus/showroom` `^4.0`; `dev-main` is aliased to `0.1.x-dev`. The official UCP conformance suite runs against the workbench (`composer conformance`): 0 failures at the pinned suite commit.
