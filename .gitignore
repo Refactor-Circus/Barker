@@ -12,15 +12,3 @@ composer.lock
 composer.local.json
 composer.local.lock
 composer.local.overrides.json
-
-# ringside generated files
-/docs/agent/standards.index.yml
-/docs/agent/standards.summary.md
-/docs/agent/specs/*/.*
-/docs/agent/specs/**/*.tmp.*
-/docs/agent/specs/*/*body*.md
-/docs/agent/specs/*/replay/
-/.claude/skills/ring-master-*/
-/.claude/agents/ring-master-*.md
-/.agents/skills/ring-master-*/
-/.agents/agents/ring-master-*.md

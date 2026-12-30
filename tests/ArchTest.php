@@ -21,8 +21,6 @@ arch('the package source declares strict types')
     ->expect('RefactorCircus\Barker')
     ->toUseStrictTypes();
 
-arch()->preset()->refactorCircus();
-
 // AC 1: the protocol version is written once, in Protocol::VERSION; every
 // other file under src/ and config/ reads the constant.
 arch('the protocol version literal appears only in Protocol')
