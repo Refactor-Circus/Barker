@@ -197,7 +197,7 @@ Every answer echoes `Request-Id`. A `tools/call` of an operation listed in `bark
 
 ### No audit history
 
-Barker serves no Keen history, on either transport: no `history` route under its prefix and no `list-barker-history-tool` on its MCP server, whatever `barker.keen.history.routes` or `barker.keen.history.mcp` say. Its REST and MCP endpoints are a public UCP surface for outside agents and platforms, and the tool list is the protocol's own, so an audit trail has no place there. Barker records nothing of its own to Keen either. Guardian, Polycart, Roster and Showroom serve their own history on their own APIs, behind their own `{package}.keen.history.*` flags.
+Barker serves no Keen history, on either transport: no `history` route under its prefix and no `list-barker-history-tool` on its MCP server, whatever `barker.keen.history.routes` or `barker.keen.history.mcp` say. Its REST and MCP endpoints are a public UCP surface for outside agents and platforms, and the tool list is the protocol's own, so an audit trail has no place there. Barker records nothing of its own to Keen either: its actions only read, and Keen leaves reads out. Guardian, Polycart, Roster and Showroom serve their own history on their own APIs, behind their own `{package}.keen.history.*` flags.
 
 ### MCP edge
 
@@ -570,6 +570,7 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 | `barker.quantity-pricing` | `extensions.quantity_pricing.enabled` | off |
 | `barker.inventory` | `extensions.inventory.enabled` | off |
 | `barker.configuration` | `extensions.configuration.enabled` | off |
+| `barker.spotlight` | `spotlight.enabled` | on |
 
 A flag has one value for everyone, `Feature::for(null)->activate('barker.inventory')`; a value set for one user is ignored, because callers are outside agents and the profile is the same for all of them. With Pennant every route is registered and answers a plain 404, before any of Barker's middleware, while its flag is off. Agents may keep a cached profile for `discovery.max_age` seconds after a flag changes. The boot checks below read the config switches, not the flags.
 
@@ -594,6 +595,22 @@ BARKER_CURRENCIES=USD,CAD
 BARKER_PRICING_PROVIDER='App\Ucp\AccountPriceProvider'
 BARKER_LOCATIONS_JSON='[{"id":"main","name":"Main store","timezone":"America/New_York"}]'
 ```
+
+## Failed actions and analytics
+
+Every action that fires an event when it starts and when it finishes also fires one when it fails: `...FailedActionEvent`, named after the starting event. It carries the exception first, then what the starting event carried, and the exception still reaches the caller.
+
+```php
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogSearchingFailedActionEvent;
+
+Event::listen(function (CatalogSearchingFailedActionEvent $event): void {
+    report_to_ops($event->exception);
+});
+```
+
+An exception often cannot be serialized, so in a queued listener copy what you need from it first. Listen for every failure in the suite with `RefactorCircus\Keystone\Contracts\ActionFailedEvent`.
+
+With [Spotlight](https://github.com/Refactor-Circus/Spotlight) installed, the events named in `barker.spotlight.events` are tracked for signed-in users and for the buyer a linked token speaks for. Set `BARKER_SPOTLIGHT_ENABLED=false`, or turn off the `barker.spotlight` flag, to stop. Barker does not require Spotlight.
 
 ## Testing
 

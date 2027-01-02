@@ -11,8 +11,12 @@ use RefactorCircus\Barker\Domains\Agent\Data\Negotiated;
 use RefactorCircus\Barker\Domains\Location\Contracts\LocationSource;
 use RefactorCircus\Barker\Domains\Location\Data\Location;
 use RefactorCircus\Barker\Domains\Location\Data\LookupLocationsData;
+use RefactorCircus\Barker\Domains\Location\Events\LocationsLookedUpActionEvent;
+use RefactorCircus\Barker\Domains\Location\Events\LocationsLookingUpActionEvent;
+use RefactorCircus\Barker\Domains\Location\Events\LocationsLookingUpFailedActionEvent;
 use RefactorCircus\Barker\Domains\Location\Support\LocationMatcher;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * `lookup_locations`: the locations the ids resolve to, refined by the
@@ -37,6 +41,26 @@ final class LookupLocationsAction extends Action
      * @return array{ucp: array<string, mixed>, locations: list<array<string, mixed>>, messages?: list<array<string, string>>}
      */
     protected function handle(LookupLocationsData $data, Negotiated $negotiated): array
+    {
+        LocationsLookingUpActionEvent::dispatch($data);
+
+        try {
+            $response = $this->lookup($data, $negotiated);
+        } catch (Throwable $exception) {
+            LocationsLookingUpFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
+
+        LocationsLookedUpActionEvent::dispatch($data, count($response['locations']));
+
+        return $response;
+    }
+
+    /**
+     * @return array{ucp: array<string, mixed>, locations: list<array<string, mixed>>, messages?: list<array<string, string>>}
+     */
+    private function lookup(LookupLocationsData $data, Negotiated $negotiated): array
     {
         $messages = new Messages;
         $ids = $data->distinctIds();

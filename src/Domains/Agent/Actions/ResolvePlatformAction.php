@@ -9,11 +9,15 @@ use RefactorCircus\Barker\Domains\Agent\Contracts\PlatformRegistry;
 use RefactorCircus\Barker\Domains\Agent\Contracts\ProfileFetcher;
 use RefactorCircus\Barker\Domains\Agent\Data\PlatformProfile;
 use RefactorCircus\Barker\Domains\Agent\Data\ResolvePlatformData;
+use RefactorCircus\Barker\Domains\Agent\Events\PlatformResolvedActionEvent;
+use RefactorCircus\Barker\Domains\Agent\Events\PlatformResolvingActionEvent;
+use RefactorCircus\Barker\Domains\Agent\Events\PlatformResolvingFailedActionEvent;
 use RefactorCircus\Barker\Domains\Agent\Jobs\ResolveProfileJob;
 use RefactorCircus\Barker\Domains\Agent\Support\DiscoveryBudget;
 use RefactorCircus\Barker\Domains\Agent\Support\ProfileCache;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * The platform profile a request names, in this order:
@@ -47,6 +51,26 @@ final class ResolvePlatformAction extends Action
      * @throws ProtocolErrorException
      */
     protected function handle(ResolvePlatformData $data): PlatformProfile
+    {
+        PlatformResolvingActionEvent::dispatch($data);
+
+        try {
+            $response = $this->resolve($data);
+        } catch (Throwable $exception) {
+            PlatformResolvingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
+
+        PlatformResolvedActionEvent::dispatch($data, $response);
+
+        return $response;
+    }
+
+    /**
+     * @throws ProtocolErrorException
+     */
+    private function resolve(ResolvePlatformData $data): PlatformProfile
     {
         $uri = $data->profile;
 

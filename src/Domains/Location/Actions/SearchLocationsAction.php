@@ -9,10 +9,14 @@ use RefactorCircus\Barker\Domains\Agent\Data\Negotiated;
 use RefactorCircus\Barker\Domains\Location\Contracts\LocationSource;
 use RefactorCircus\Barker\Domains\Location\Data\Location;
 use RefactorCircus\Barker\Domains\Location\Data\SearchLocationsData;
+use RefactorCircus\Barker\Domains\Location\Events\LocationsSearchedActionEvent;
+use RefactorCircus\Barker\Domains\Location\Events\LocationsSearchingActionEvent;
+use RefactorCircus\Barker\Domains\Location\Events\LocationsSearchingFailedActionEvent;
 use RefactorCircus\Barker\Domains\Location\Support\LocationCursor;
 use RefactorCircus\Barker\Domains\Location\Support\LocationMatcher;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * `search_locations`: the source's locations, in its order, that match the
@@ -37,6 +41,28 @@ final class SearchLocationsAction extends Action
      * @throws ProtocolErrorException `invalid_cursor`
      */
     protected function handle(SearchLocationsData $data, Negotiated $negotiated): array
+    {
+        LocationsSearchingActionEvent::dispatch($data);
+
+        try {
+            $response = $this->search($data, $negotiated);
+        } catch (Throwable $exception) {
+            LocationsSearchingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
+
+        LocationsSearchedActionEvent::dispatch($data, count($response['locations']));
+
+        return $response;
+    }
+
+    /**
+     * @return array{ucp: array<string, mixed>, locations: list<array<string, mixed>>, pagination: array{has_next_page: bool, cursor?: string, total_count: int}}
+     *
+     * @throws ProtocolErrorException `invalid_cursor`
+     */
+    private function search(SearchLocationsData $data, Negotiated $negotiated): array
     {
         $fingerprint = LocationCursor::fingerprint(['query' => $data->query, ...$data->criteria->fingerprint()]);
         $offset = $data->cursor === null ? 0 : $this->cursor->decode($data->cursor, $fingerprint);

@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogLookedUpActionEvent;
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogSearchedActionEvent;
+use RefactorCircus\Barker\Domains\Catalog\Events\ProductShownActionEvent;
+use RefactorCircus\Barker\Domains\Location\Events\LocationsLookedUpActionEvent;
+use RefactorCircus\Barker\Domains\Location\Events\LocationsSearchedActionEvent;
+
 return [
 
     /*
@@ -574,6 +580,37 @@ return [
 
     'cortex' => [
         'enabled' => filter_var(env('BARKER_CORTEX_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Spotlight
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/spotlight, the suite's analytics, tracks these events
+    | for signed-in users when it is installed. Without it, nothing reads
+    | this section.
+    |
+    | enabled: On by default (BARKER_SPOTLIGHT_ENABLED). With Laravel Pennant
+    |          this is only the starting value of `barker.spotlight`.
+    | events:  The events to track, by class, and the name of each in your
+    |          analytics. Each stores the keys of its models and its enums,
+    |          numbers and booleans, never text. Remove a line to stop
+    |          tracking it, or add any other event of Barker's, such as a
+    |          failed one (`...FailedActionEvent`). `spotlight.events` in
+    |          Spotlight's own config wins over this list.
+    |
+    */
+
+    'spotlight' => [
+        'enabled' => filter_var(env('BARKER_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            CatalogSearchedActionEvent::class => 'Barker Catalog Searched',
+            CatalogLookedUpActionEvent::class => 'Catalog Looked Up',
+            ProductShownActionEvent::class => 'Product Viewed',
+            LocationsSearchedActionEvent::class => 'Locations Searched',
+            LocationsLookedUpActionEvent::class => 'Locations Looked Up',
+        ],
     ],
 
 ];

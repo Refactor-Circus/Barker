@@ -8,6 +8,7 @@ use RefactorCircus\Barker\Domains\Identity\IdentityServiceProvider;
 use RefactorCircus\Barker\Protocol;
 use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Keystone\Data\Data;
+use RefactorCircus\Keystone\Testing\Arch;
 
 arch()->preset()->php();
 
@@ -147,4 +148,8 @@ arch('actions are final Keystone actions that take Data')
                 || ($parameters !== [] && ! ($input instanceof ReflectionNamedType && is_subclass_of($input->getName(), Data::class)));
         },
     )))
+    ->toBeEmpty();
+
+arch('every action dispatches a starting, a finished and a failed event')
+    ->expect(fn (): array => Arch::actionEventGaps(dirname(__DIR__).'/src/Domains/*/Actions/*.php', failed: true))
     ->toBeEmpty();
