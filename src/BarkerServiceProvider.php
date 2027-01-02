@@ -10,7 +10,6 @@ use Illuminate\Support\ServiceProvider;
 use RefactorCircus\Barker\Domains\Agent\AgentServiceProvider;
 use RefactorCircus\Barker\Domains\Catalog\CatalogServiceProvider;
 use RefactorCircus\Barker\Domains\Discovery\DiscoveryServiceProvider;
-use RefactorCircus\Barker\Domains\Discovery\Support\Surfaces;
 use RefactorCircus\Barker\Domains\Identity\IdentityServiceProvider;
 use RefactorCircus\Barker\Domains\Location\LocationServiceProvider;
 use RefactorCircus\Barker\Domains\Signing\SigningServiceProvider;
@@ -18,6 +17,7 @@ use RefactorCircus\Barker\Http\Middleware\ProtocolHttp;
 use RefactorCircus\Barker\Mcp\Adapter\McpEndpoint;
 use RefactorCircus\Barker\Mcp\McpExchange;
 use RefactorCircus\Barker\Support\ConfigValidator;
+use RefactorCircus\Keystone\Features\Features;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
 
@@ -43,12 +43,27 @@ class BarkerServiceProvider extends PackageServiceProvider
      * names no MCP server: Barker serves its UCP MCP endpoint itself
      * (`registerMcp()`), so Keystone neither routes it nor extends it
      * through `McpHooks`.
+     *
+     * Every feature is `everyone: true`: the callers are outside agents, not
+     * signed-in users, and the profile advertises the same surfaces to all of
+     * them.
      */
     protected function definition(): Package
     {
         return Package::make('barker', __NAMESPACE__)
             ->label('Barker')
-            ->authorization(false);
+            ->authorization(false)
+            ->feature('api', config: 'routes.enabled', default: true, everyone: true)
+            ->feature('mcp', config: 'mcp.web.enabled', default: true, everyone: true)
+            ->feature('discovery', config: 'discovery.enabled', default: true, everyone: true)
+            ->feature('catalog', config: 'catalog.enabled', default: true, everyone: true)
+            ->feature('locations', config: 'locations.enabled', default: true, everyone: true)
+            ->feature('identity-linking', config: 'identity_linking.enabled', default: true, everyone: true)
+            ->feature('price-disclosure', config: 'catalog.public_price_disclosure.enabled', default: false, everyone: true)
+            ->feature('pricing', config: 'extensions.pricing.enabled', default: true, everyone: true)
+            ->feature('quantity-pricing', config: 'extensions.quantity_pricing.enabled', default: false, everyone: true)
+            ->feature('inventory', config: 'extensions.inventory.enabled', default: false, everyone: true)
+            ->feature('configuration', config: 'extensions.configuration.enabled', default: false, everyone: true);
     }
 
     /**
@@ -97,7 +112,7 @@ class BarkerServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * The UCP MCP endpoint at `mcp.web.route`, while `mcp.web.enabled` is
+     * The UCP MCP endpoint at `mcp.web.route`, while the `mcp` feature is
      * on: `POST` with `mcp.web.middleware`, and `GET`/`DELETE` answering
      * 405 (MCP Streamable HTTP). Registered with the router directly, not
      * through laravel/mcp's `Mcp::web()`, so none of laravel/mcp's route
@@ -106,7 +121,9 @@ class BarkerServiceProvider extends PackageServiceProvider
      */
     private function registerMcp(Router $router): void
     {
-        if (! $this->app->make(Surfaces::class)->mcp()) {
+        $features = $this->app->make(Features::class);
+
+        if (! $features->registers('barker.mcp')) {
             return;
         }
 
@@ -116,11 +133,15 @@ class BarkerServiceProvider extends PackageServiceProvider
         $middleware = $config->get('barker.mcp.web.middleware', []);
 
         $router->post($route, McpEndpoint::class)
-            ->middleware(is_array($middleware) ? array_values(array_filter($middleware, is_string(...))) : [])
+            ->middleware($features->guard(is_array($middleware) ? array_filter($middleware, is_string(...)) : [], ['barker.mcp']))
             ->name('barker.mcp');
 
-        $router->get($route, [McpEndpoint::class, 'methodNotAllowed'])->name('barker.mcp.get');
-        $router->delete($route, [McpEndpoint::class, 'methodNotAllowed'])->name('barker.mcp.delete');
+        $router->get($route, [McpEndpoint::class, 'methodNotAllowed'])
+            ->middleware($features->guard([], ['barker.mcp']))
+            ->name('barker.mcp.get');
+        $router->delete($route, [McpEndpoint::class, 'methodNotAllowed'])
+            ->middleware($features->guard([], ['barker.mcp']))
+            ->name('barker.mcp.delete');
     }
 
     /**

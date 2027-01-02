@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Barker\Domains\Catalog\Extensions;
 
-use Illuminate\Contracts\Config\Repository;
 use RefactorCircus\Barker\Domains\Catalog\Contracts\ProductExtension;
 use RefactorCircus\Barker\Domains\Catalog\Data\ExtensionResult;
 use RefactorCircus\Barker\Domains\Catalog\Data\ProductContext;
 use RefactorCircus\Barker\Domains\Catalog\Data\QuantityPrice;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 /**
  * `extensions.quantity_pricing`: a linked buyer's unit price at each
@@ -20,7 +20,7 @@ use RefactorCircus\Barker\Domains\Catalog\Data\QuantityPrice;
  */
 final readonly class QuantityPricingExtension implements ProductExtension
 {
-    public function __construct(private Repository $config) {}
+    public function __construct(private PackageRegistry $packages) {}
 
     public function key(): string
     {
@@ -32,7 +32,7 @@ final readonly class QuantityPricingExtension implements ProductExtension
         if ($context->buyer === null
             || $context->requestedQuantities === []
             || $context->item->requiresConfiguration
-            || ! (bool) $this->config->get('barker.extensions.quantity_pricing.enabled', false)
+            || ! $this->packages->get('barker')->active('quantity-pricing')
         ) {
             return ExtensionResult::empty();
         }

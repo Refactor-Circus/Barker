@@ -37,10 +37,11 @@ use RefactorCircus\Keystone\Support\ServiceProvider;
  * Every contract is a scoped `*If` default, so a host binding wins and
  * long-running workers see each request's state. The built-in product
  * extensions are always tagged `barker.product_extension`; each one acts
- * only while its `extensions.*.enabled` flag is on, read per request.
+ * only while its feature (`pricing`, `quantity-pricing`, `inventory`,
+ * `configuration`) is on, asked per request.
  *
- * The routes load under `routes.prefix` with `routes.middleware` while
- * `routes.enabled` and `catalog.enabled` are on.
+ * The routes load under `routes.prefix` with `routes.middleware` while the
+ * `api` and `catalog` features are on.
  */
 final class CatalogServiceProvider extends ServiceProvider
 {
@@ -69,11 +70,7 @@ final class CatalogServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if (! $this->catalogEnabled()) {
-            return;
-        }
-
-        $this->loadApiRoutesFrom(function (): void {
+        $this->loadFeatureRoutesFrom('catalog', function (): void {
             Route::post('catalog/search', [CatalogController::class, 'search'])
                 ->name('catalog.search')
                 ->defaults(Negotiate::OPERATION, Operation::SearchCatalog->value);
@@ -146,16 +143,5 @@ final class CatalogServiceProvider extends ServiceProvider
         }
 
         return is_scalar($enabled) && filter_var($enabled, FILTER_VALIDATE_BOOLEAN);
-    }
-
-    private function catalogEnabled(): bool
-    {
-        $enabled = $this->app->make(Repository::class)->get('barker.catalog.enabled', true);
-
-        if (is_bool($enabled)) {
-            return $enabled;
-        }
-
-        return is_scalar($enabled) ? (filter_var($enabled, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true) : true;
     }
 }

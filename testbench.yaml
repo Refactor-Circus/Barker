@@ -1,5 +1,9 @@
 laravel: '@testbench'
 
+# Only the tests in tests/Pennant run with Pennant.
+dont-discover:
+  - laravel/pennant
+
 # Barker derives its extension namespace from app.url's host and refuses to
 # boot without one, so the workbench needs a domain (package:discover too).
 env:
