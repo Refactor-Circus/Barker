@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Barker\Domains\Catalog\Extensions;
 
-use Illuminate\Contracts\Config\Repository;
 use RefactorCircus\Barker\Domains\Catalog\Contracts\ProductExtension;
 use RefactorCircus\Barker\Domains\Catalog\Data\ExtensionResult;
 use RefactorCircus\Barker\Domains\Catalog\Data\ProductContext;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 /**
  * `extensions.pricing`: says where each variant's price came from, as
@@ -18,7 +18,7 @@ use RefactorCircus\Barker\Domains\Catalog\Data\ProductContext;
  */
 final readonly class PricingExtension implements ProductExtension
 {
-    public function __construct(private Repository $config) {}
+    public function __construct(private PackageRegistry $packages) {}
 
     public function key(): string
     {
@@ -27,7 +27,7 @@ final readonly class PricingExtension implements ProductExtension
 
     public function extend(ProductContext $context): ExtensionResult
     {
-        if (! (bool) $this->config->get('barker.extensions.pricing.enabled', true)) {
+        if (! $this->packages->get('barker')->active('pricing')) {
             return ExtensionResult::empty();
         }
 

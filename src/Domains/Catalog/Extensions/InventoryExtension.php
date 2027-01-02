@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Barker\Domains\Catalog\Extensions;
 
-use Illuminate\Contracts\Config\Repository;
 use RefactorCircus\Barker\Domains\Catalog\Contracts\ProductExtension;
 use RefactorCircus\Barker\Domains\Catalog\Data\ExtensionResult;
 use RefactorCircus\Barker\Domains\Catalog\Data\LocationStock;
 use RefactorCircus\Barker\Domains\Catalog\Data\ProductContext;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 /**
  * `extensions.inventory`: a linked buyer's stock per location, as variant
@@ -17,7 +17,7 @@ use RefactorCircus\Barker\Domains\Catalog\Data\ProductContext;
  */
 final readonly class InventoryExtension implements ProductExtension
 {
-    public function __construct(private Repository $config) {}
+    public function __construct(private PackageRegistry $packages) {}
 
     public function key(): string
     {
@@ -26,7 +26,7 @@ final readonly class InventoryExtension implements ProductExtension
 
     public function extend(ProductContext $context): ExtensionResult
     {
-        if ($context->buyer === null || ! (bool) $this->config->get('barker.extensions.inventory.enabled', false)) {
+        if ($context->buyer === null || ! $this->packages->get('barker')->active('inventory')) {
             return ExtensionResult::empty();
         }
 

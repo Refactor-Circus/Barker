@@ -553,6 +553,26 @@ config(['cors.paths' => [...config('cors.paths', []), ...app(Barker::class)->cor
 
 Everything is under `config/barker.php`, one documented section per concern: `discovery`, `routes`, `mcp`, `http`, `agent`, `signatures`, `signing`, `identity`, `identity_linking`, `catalog`, `pricing`, `currency`, `currencies`, `limits`, `search`, `locations`, `continue_urls`, `errors`, `extensions`, `showroom`, `polycart`, `roster`, `guardian` and `cortex` (reserved; Barker v0.1 does not offer its server to Cortex). Each banner explains its keys, and most keys have a `BARKER_*` env variable.
 
+### Features
+
+Each of these can be turned on and off. With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides, and the config switch is only its starting value: once Pennant has stored a flag, change the flag and not the config. Without Pennant the config switch decides.
+
+| Flag | Config switch | Default |
+|---|---|---|
+| `barker.api` | `routes.enabled` | on |
+| `barker.mcp` | `mcp.web.enabled` | on |
+| `barker.discovery` | `discovery.enabled` | on |
+| `barker.catalog` | `catalog.enabled` | on |
+| `barker.locations` | `locations.enabled` | on |
+| `barker.identity-linking` | `identity_linking.enabled` | on |
+| `barker.price-disclosure` | `catalog.public_price_disclosure.enabled` | off |
+| `barker.pricing` | `extensions.pricing.enabled` | on |
+| `barker.quantity-pricing` | `extensions.quantity_pricing.enabled` | off |
+| `barker.inventory` | `extensions.inventory.enabled` | off |
+| `barker.configuration` | `extensions.configuration.enabled` | off |
+
+A flag has one value for everyone, `Feature::for(null)->activate('barker.inventory')`; a value set for one user is ignored, because callers are outside agents and the profile is the same for all of them. With Pennant every route is registered and answers a plain 404, before any of Barker's middleware, while its flag is off. Agents may keep a cached profile for `discovery.max_age` seconds after a flag changes. The boot checks below read the config switches, not the flags.
+
 Boot throws `InvalidConfigurationException`, naming the key, when:
 
 - `discovery.max_age` is under 60;

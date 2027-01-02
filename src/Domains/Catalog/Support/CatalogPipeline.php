@@ -26,6 +26,7 @@ use RefactorCircus\Barker\Domains\Identity\Data\Identity;
 use RefactorCircus\Barker\Domains\Identity\Support\ScopePolicy;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
 use RefactorCircus\Barker\Support\JsonPath;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use Throwable;
 
 /**
@@ -52,6 +53,7 @@ final readonly class CatalogPipeline
         private Surfaces $surfaces,
         private Barker $barker,
         private Repository $config,
+        private PackageRegistry $packages,
     ) {}
 
     /**
@@ -330,7 +332,7 @@ final readonly class CatalogPipeline
      */
     private function disclose(CatalogRun $run, array $paths): void
     {
-        if ($run->buyer() !== null || $paths === [] || ! (bool) $this->config->get('barker.catalog.public_price_disclosure.enabled', false)) {
+        if ($run->buyer() !== null || $paths === [] || ! $this->packages->get('barker')->active('price-disclosure')) {
             return;
         }
 
@@ -351,7 +353,7 @@ final readonly class CatalogPipeline
      */
     private function quantityPrices(CatalogRun $run, array $rows): void
     {
-        if ($run->quantities === [] || $rows === [] || ! (bool) $this->config->get('barker.extensions.quantity_pricing.enabled', false)) {
+        if ($run->quantities === [] || $rows === [] || ! $this->packages->get('barker')->active('quantity-pricing')) {
             return;
         }
 
@@ -378,7 +380,7 @@ final readonly class CatalogPipeline
      */
     private function questions(array $rows): array
     {
-        if (! (bool) $this->config->get('barker.extensions.configuration.enabled', false)) {
+        if (! $this->packages->get('barker')->active('configuration')) {
             return [[], false];
         }
 
@@ -458,7 +460,7 @@ final readonly class CatalogPipeline
     {
         $key = $namespace.'.quantities';
 
-        if (! array_key_exists($key, $context) || ! (bool) $this->config->get('barker.extensions.quantity_pricing.enabled', false)) {
+        if (! array_key_exists($key, $context) || ! $this->packages->get('barker')->active('quantity-pricing')) {
             return [];
         }
 

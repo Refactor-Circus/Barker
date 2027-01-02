@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Barker\Domains\Discovery\Support;
 
-use Illuminate\Contracts\Config\Repository;
 use RefactorCircus\Barker\Domains\Location\Contracts\LocationSource;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 /**
  * Which of Barker's surfaces are switched on, as the profile advertises
- * them. It reads config on every call, so a long-running worker sees the
- * same values a fresh request would.
+ * them. It asks the package's features on every call, so a long-running
+ * worker sees the same values a fresh request would.
  */
 final readonly class Surfaces
 {
     public function __construct(
-        private Repository $config,
+        private PackageRegistry $packages,
         private LocationSource $locations,
     ) {}
 
@@ -24,7 +24,7 @@ final readonly class Surfaces
      */
     public function rest(): bool
     {
-        return $this->flag('barker.routes.enabled');
+        return $this->on('api');
     }
 
     /**
@@ -32,7 +32,7 @@ final readonly class Surfaces
      */
     public function mcp(): bool
     {
-        return $this->flag('barker.mcp.web.enabled');
+        return $this->on('mcp');
     }
 
     /**
@@ -40,7 +40,7 @@ final readonly class Surfaces
      */
     public function catalog(): bool
     {
-        return $this->flag('barker.catalog.enabled');
+        return $this->on('catalog');
     }
 
     /**
@@ -50,7 +50,7 @@ final readonly class Surfaces
      */
     public function locations(): bool
     {
-        return $this->flag('barker.locations.enabled')
+        return $this->on('locations')
             && rescue(fn (): bool => $this->locations->all() !== [], false);
     }
 
@@ -59,17 +59,11 @@ final readonly class Surfaces
      */
     public function identityLinking(): bool
     {
-        return $this->flag('barker.identity_linking.enabled');
+        return $this->on('identity-linking');
     }
 
-    private function flag(string $key): bool
+    private function on(string $feature): bool
     {
-        $value = $this->config->get($key, true);
-
-        if (is_bool($value)) {
-            return $value;
-        }
-
-        return is_scalar($value) ? (filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true) : true;
+        return $this->packages->get('barker')->active($feature);
     }
 }
