@@ -7,11 +7,15 @@ namespace RefactorCircus\Barker\Domains\Agent\Actions;
 use Illuminate\Contracts\Config\Repository;
 use RefactorCircus\Barker\Domains\Agent\Data\NegotiateCapabilitiesData;
 use RefactorCircus\Barker\Domains\Agent\Data\Negotiated;
+use RefactorCircus\Barker\Domains\Agent\Events\CapabilitiesNegotiatedActionEvent;
+use RefactorCircus\Barker\Domains\Agent\Events\CapabilitiesNegotiatingActionEvent;
+use RefactorCircus\Barker\Domains\Agent\Events\CapabilitiesNegotiatingFailedActionEvent;
 use RefactorCircus\Barker\Domains\Agent\Support\BusinessCapabilities;
 use RefactorCircus\Barker\Domains\Agent\Support\CapabilityIntersection;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
 use RefactorCircus\Barker\Protocol;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Version and capability negotiation with a platform profile:
@@ -36,6 +40,26 @@ final class NegotiateCapabilitiesAction extends Action
      * @throws ProtocolErrorException `version_unsupported`
      */
     protected function handle(NegotiateCapabilitiesData $data): Negotiated
+    {
+        CapabilitiesNegotiatingActionEvent::dispatch($data);
+
+        try {
+            $response = $this->negotiate($data);
+        } catch (Throwable $exception) {
+            CapabilitiesNegotiatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
+
+        CapabilitiesNegotiatedActionEvent::dispatch($data, $response);
+
+        return $response;
+    }
+
+    /**
+     * @throws ProtocolErrorException `version_unsupported`
+     */
+    private function negotiate(NegotiateCapabilitiesData $data): Negotiated
     {
         if ($data->platform->version !== Protocol::VERSION) {
             throw ProtocolErrorException::versionUnsupported()->withContinueUrl($this->continueUrl());

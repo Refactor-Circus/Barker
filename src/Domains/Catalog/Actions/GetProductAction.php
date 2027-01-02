@@ -10,11 +10,15 @@ use RefactorCircus\Barker\Domains\Agent\Support\Operation;
 use RefactorCircus\Barker\Domains\Catalog\Contracts\CatalogSource;
 use RefactorCircus\Barker\Domains\Catalog\Data\GetProductData;
 use RefactorCircus\Barker\Domains\Catalog\Data\ResolvedInput;
+use RefactorCircus\Barker\Domains\Catalog\Events\ProductShowingActionEvent;
+use RefactorCircus\Barker\Domains\Catalog\Events\ProductShowingFailedActionEvent;
+use RefactorCircus\Barker\Domains\Catalog\Events\ProductShownActionEvent;
 use RefactorCircus\Barker\Domains\Catalog\Support\CatalogPipeline;
 use RefactorCircus\Barker\Domains\Catalog\Support\VariantSelector;
 use RefactorCircus\Barker\Domains\Identity\Data\Identity;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * `get_product`: one product with its effective option selection.
@@ -45,6 +49,30 @@ final class GetProductAction extends Action
      * @throws ProtocolErrorException
      */
     protected function handle(GetProductData $data, Negotiated $negotiated, ?Identity $identity = null, bool $tokenPresented = false): array
+    {
+        $actor = $identity?->user;
+
+        ProductShowingActionEvent::dispatch($data, $actor);
+
+        try {
+            $response = $this->product($data, $negotiated, $identity, $tokenPresented);
+        } catch (Throwable $exception) {
+            ProductShowingFailedActionEvent::dispatch($exception, $data, $actor);
+
+            throw $exception;
+        }
+
+        ProductShownActionEvent::dispatch($data, isset($response['product']), $actor);
+
+        return $response;
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolErrorException
+     */
+    private function product(GetProductData $data, Negotiated $negotiated, ?Identity $identity, bool $tokenPresented): array
     {
         $run = $this->pipeline->begin(Operation::GetProduct, $negotiated, $identity, $tokenPresented, $data->filters, $data->context);
         $resolved = $this->pipeline->fromSource(fn (): array => $this->source->resolve([$data->id]))[$data->id] ?? null;

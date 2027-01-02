@@ -8,6 +8,9 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use RefactorCircus\Barker\Domains\Agent\Support\BusinessCapabilities;
+use RefactorCircus\Barker\Domains\Discovery\Events\ProfileBuildingActionEvent;
+use RefactorCircus\Barker\Domains\Discovery\Events\ProfileBuildingFailedActionEvent;
+use RefactorCircus\Barker\Domains\Discovery\Events\ProfileBuiltActionEvent;
 use RefactorCircus\Barker\Domains\Discovery\Support\Surfaces;
 use RefactorCircus\Barker\Domains\Signing\Contracts\KeyStore;
 use RefactorCircus\Barker\Domains\Signing\Data\SigningKey;
@@ -15,6 +18,7 @@ use RefactorCircus\Barker\Exceptions\InvalidSigningKeyException;
 use RefactorCircus\Barker\Protocol;
 use RefactorCircus\Keystone\Actions\Action;
 use stdClass;
+use Throwable;
 
 /**
  * The business profile served at `/.well-known/ucp`
@@ -41,6 +45,28 @@ final class BuildProfileAction extends Action
      * @throws InvalidSigningKeyException when more than one key is active
      */
     protected function handle(): array
+    {
+        ProfileBuildingActionEvent::dispatch();
+
+        try {
+            $response = $this->build();
+        } catch (Throwable $exception) {
+            ProfileBuildingFailedActionEvent::dispatch($exception);
+
+            throw $exception;
+        }
+
+        ProfileBuiltActionEvent::dispatch();
+
+        return $response;
+    }
+
+    /**
+     * @return array{ucp: array{version: string, services: object, capabilities: object, payment_handlers: object}, keys: list<array<string, string>>}
+     *
+     * @throws InvalidSigningKeyException when more than one key is active
+     */
+    private function build(): array
     {
         return [
             'ucp' => [

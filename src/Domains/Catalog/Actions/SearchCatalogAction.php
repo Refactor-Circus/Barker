@@ -11,12 +11,16 @@ use RefactorCircus\Barker\Domains\Catalog\Contracts\CatalogSource;
 use RefactorCircus\Barker\Domains\Catalog\Data\CatalogPage;
 use RefactorCircus\Barker\Domains\Catalog\Data\ScreenedItem;
 use RefactorCircus\Barker\Domains\Catalog\Data\SearchCatalogData;
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogSearchedActionEvent;
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogSearchingActionEvent;
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogSearchingFailedActionEvent;
 use RefactorCircus\Barker\Domains\Catalog\Support\CatalogPipeline;
 use RefactorCircus\Barker\Domains\Catalog\Support\Cursor;
 use RefactorCircus\Barker\Domains\Catalog\Support\ReadAhead;
 use RefactorCircus\Barker\Domains\Identity\Data\Identity;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * `search_catalog`: a page of products for a query or filters.
@@ -42,6 +46,30 @@ final class SearchCatalogAction extends Action
      * @throws ProtocolErrorException
      */
     protected function handle(SearchCatalogData $data, Negotiated $negotiated, ?Identity $identity = null, bool $tokenPresented = false): array
+    {
+        $actor = $identity?->user;
+
+        CatalogSearchingActionEvent::dispatch($data, $actor);
+
+        try {
+            $response = $this->search($data, $negotiated, $identity, $tokenPresented);
+        } catch (Throwable $exception) {
+            CatalogSearchingFailedActionEvent::dispatch($exception, $data, $actor);
+
+            throw $exception;
+        }
+
+        CatalogSearchedActionEvent::dispatch($data, is_array($response['products'] ?? null) ? count($response['products']) : 0, $actor);
+
+        return $response;
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolErrorException
+     */
+    private function search(SearchCatalogData $data, Negotiated $negotiated, ?Identity $identity, bool $tokenPresented): array
     {
         if (! $data->hasInput()) {
             throw ProtocolErrorException::invalidRequest($this->pipeline->text('search_input_required'), '$.query');

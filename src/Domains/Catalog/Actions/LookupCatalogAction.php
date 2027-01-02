@@ -15,10 +15,14 @@ use RefactorCircus\Barker\Domains\Catalog\Data\CatalogVariant;
 use RefactorCircus\Barker\Domains\Catalog\Data\LookupCatalogData;
 use RefactorCircus\Barker\Domains\Catalog\Data\ResolvedInput;
 use RefactorCircus\Barker\Domains\Catalog\Data\ScreenedItem;
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogLookedUpActionEvent;
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogLookingUpActionEvent;
+use RefactorCircus\Barker\Domains\Catalog\Events\CatalogLookingUpFailedActionEvent;
 use RefactorCircus\Barker\Domains\Catalog\Support\CatalogPipeline;
 use RefactorCircus\Barker\Domains\Identity\Data\Identity;
 use RefactorCircus\Barker\Exceptions\ProtocolErrorException;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * `lookup_catalog`: products by identifier.
@@ -48,6 +52,30 @@ final class LookupCatalogAction extends Action
      * @throws ProtocolErrorException
      */
     protected function handle(LookupCatalogData $data, Negotiated $negotiated, ?Identity $identity = null, bool $tokenPresented = false): array
+    {
+        $actor = $identity?->user;
+
+        CatalogLookingUpActionEvent::dispatch($data, $actor);
+
+        try {
+            $response = $this->lookup($data, $negotiated, $identity, $tokenPresented);
+        } catch (Throwable $exception) {
+            CatalogLookingUpFailedActionEvent::dispatch($exception, $data, $actor);
+
+            throw $exception;
+        }
+
+        CatalogLookedUpActionEvent::dispatch($data, is_array($response['products'] ?? null) ? count($response['products']) : 0, $actor);
+
+        return $response;
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolErrorException
+     */
+    private function lookup(LookupCatalogData $data, Negotiated $negotiated, ?Identity $identity, bool $tokenPresented): array
     {
         $ids = $data->distinctIds();
 

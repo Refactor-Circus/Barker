@@ -20,7 +20,7 @@ it('has every documented section', function () {
     expect(array_keys(require BARKER_CONFIG))->toBe([
         'discovery', 'routes', 'mcp', 'http', 'agent', 'signatures', 'signing', 'identity', 'identity_linking',
         'catalog', 'pricing', 'currency', 'currencies', 'limits', 'search', 'locations', 'continue_urls',
-        'errors', 'extensions', 'showroom', 'polycart', 'roster', 'guardian', 'cortex',
+        'errors', 'extensions', 'showroom', 'polycart', 'roster', 'guardian', 'cortex', 'audit', 'spotlight',
     ]);
 });
 
