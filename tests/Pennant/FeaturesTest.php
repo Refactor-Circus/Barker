@@ -9,19 +9,7 @@ use RefactorCircus\Keystone\Packages\PackageRegistry;
 use Workbench\App\Models\User;
 
 it('defines a flag for each of its features', function (): void {
-    expect(Feature::defined())->toContain(
-        'barker.api',
-        'barker.mcp',
-        'barker.discovery',
-        'barker.catalog',
-        'barker.locations',
-        'barker.identity-linking',
-        'barker.price-disclosure',
-        'barker.pricing',
-        'barker.quantity-pricing',
-        'barker.inventory',
-        'barker.configuration',
-    );
+    expect(Feature::defined())->toContain('barker.api', 'barker.mcp', 'barker.discovery', 'barker.catalog', 'barker.locations', 'barker.identity-linking', 'barker.price-disclosure', 'barker.pricing', 'barker.quantity-pricing', 'barker.inventory', 'barker.configuration');
 });
 
 it('answers 404 before its own middleware while a flag is off', function (string $flag, string $method, string $uri): void {
