@@ -4,6 +4,7 @@
 
 ### Added
 
+- Keen records each agent platform profile Barker fetches from its own address (`platform.fetched`), behind the `barker.keen` feature, on by default: with Pennant the flag decides, without it `barker.audit.enabled` (`BARKER_AUDIT_ENABLED`) does. The fetch is its own action, `FetchPlatformAction`, with starting, finished and failed events.
 - Every feature can be turned on and off with a [Laravel Pennant](https://laravel.com/docs/pennant) flag, `barker.{feature}`, starting at its config switch. Without Pennant the config switches decide, as before. See "Features" in the README.
 - Actions fire starting, finished and failed events.
 - With Spotlight installed, the events in `barker.spotlight.events` are tracked for signed-in users, behind the `barker.spotlight` feature (`BARKER_SPOTLIGHT_ENABLED`, on by default).

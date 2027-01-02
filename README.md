@@ -195,9 +195,11 @@ A `tools/call` negotiates from `meta`, validates the input with the same Data ru
 
 Every answer echoes `Request-Id`. A `tools/call` of an operation listed in `barker.signatures.responses` is signed like its REST answer (`Content-Digest`, `Signature-Input`, `Signature`).
 
-### No audit history
+### Auditing
 
-Barker serves no Keen history, on either transport: no `history` route under its prefix and no `list-barker-history-tool` on its MCP server, whatever `barker.keen.history.routes` or `barker.keen.history.mcp` say. Its REST and MCP endpoints are a public UCP surface for outside agents and platforms, and the tool list is the protocol's own, so an audit trail has no place there. Barker records nothing of its own to Keen either: its actions only read, and Keen leaves reads out. Guardian, Polycart, Roster and Showroom serve their own history on their own APIs, behind their own `{package}.keen.history.*` flags.
+[Keen](https://github.com/Refactor-Circus/Keen), which Guardian installs, records each agent platform profile Barker fetches from its own address: `platform.fetched`, with the address (without its query string) and the protocol version. With `keen.failures` on, a fetch that failed is recorded too. The cache and the discovery budget keep these rare. Everything else Barker does only reads, and Keen leaves reads out. Set `BARKER_AUDIT_ENABLED=false`, or turn off the `barker.keen` flag, to stop.
+
+Read the entries through Keen's own API. Barker serves no history itself, on either transport: no `history` route under its prefix and no `list-barker-history-tool` on its MCP server, whatever `barker.keen.history.routes` or `barker.keen.history.mcp` say. Its REST and MCP endpoints are a public UCP surface for outside agents and platforms, and the tool list is the protocol's own. Guardian, Polycart, Roster and Showroom serve their own history on their own APIs, behind their own `{package}.keen.history.*` flags.
 
 ### MCP edge
 
@@ -570,6 +572,7 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 | `barker.quantity-pricing` | `extensions.quantity_pricing.enabled` | off |
 | `barker.inventory` | `extensions.inventory.enabled` | off |
 | `barker.configuration` | `extensions.configuration.enabled` | off |
+| `barker.keen` | `audit.enabled` | on |
 | `barker.spotlight` | `spotlight.enabled` | on |
 
 A flag has one value for everyone, `Feature::for(null)->activate('barker.inventory')`; a value set for one user is ignored, because callers are outside agents and the profile is the same for all of them. With Pennant every route is registered and answers a plain 404, before any of Barker's middleware, while its flag is off. Agents may keep a cached profile for `discovery.max_age` seconds after a flag changes. The boot checks below read the config switches, not the flags.

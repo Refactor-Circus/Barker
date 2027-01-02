@@ -584,6 +584,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Auditing
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/keen, the suite's audit log, records each agent
+    | platform profile Barker fetches from its own address. Catalog and
+    | location requests only read, so they are never recorded.
+    |
+    | enabled: On by default (BARKER_AUDIT_ENABLED). Off, Keen records nothing
+    |          of Barker's. With Laravel Pennant this is only the starting
+    |          value of the `barker.keen` flag, which then decides, for
+    |          everyone.
+    |
+    */
+
+    'audit' => [
+        'enabled' => filter_var(env('BARKER_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Spotlight
     |--------------------------------------------------------------------------
     |

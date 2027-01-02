@@ -9,8 +9,8 @@ use RefactorCircus\Barker\BarkerServiceProvider;
 use RefactorCircus\Keen\Facades\Keen;
 
 /*
- * Barker is a public UCP surface for outside agents and platforms, and it
- * records no Keen history of its own: it never registers Keen's history
+ * Barker is a public UCP surface for outside agents and platforms, so it
+ * serves no Keen history of its own: it never registers Keen's history
  * route on its REST surface nor its history tool on its MCP server, even
  * with `barker.keen.history.*` set on. The siblings it runs beside (Guardian
  * here) serve their own history under their own prefixes.

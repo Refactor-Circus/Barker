@@ -64,6 +64,7 @@ class BarkerServiceProvider extends PackageServiceProvider
             ->feature('quantity-pricing', config: 'extensions.quantity_pricing.enabled', default: false, everyone: true)
             ->feature('inventory', config: 'extensions.inventory.enabled', default: false, everyone: true)
             ->feature('configuration', config: 'extensions.configuration.enabled', default: false, everyone: true)
+            ->feature('keen', config: 'audit.enabled', default: true, everyone: true)
             ->feature('spotlight', config: 'spotlight.enabled', default: true, everyone: true);
     }
 
